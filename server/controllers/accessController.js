@@ -1,0 +1,96 @@
+const { createRequest, getPendingRequests, updateRequestStatus } = require("../models/approvalModel");
+const driver = require("../config/neo4j");
+
+const requestAccess = async (req, res) => {
+  try {
+    const userId = req.headers.userid;
+    
+    await createRequest(userId, "sensitive");
+
+    const session = driver.session();
+    await session.run(
+      "MERGE (u:User {id:$id})-[:REQUESTED]->(v:Villa)",
+      { id: userId }
+    );
+    await session.close();
+
+    res.json({ message: "Request sent successfully" });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+const getRequests = async (req, res) => {
+  try {
+    const requests = await getPendingRequests();
+    res.json(requests);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+const reviewRequest = async (req, res) => {
+  try {
+    const adminId = req.headers.userid;
+    const { requestId, userId, status } = req.body;
+    
+    await updateRequestStatus(requestId, status);
+
+    const session = driver.session();
+    if (status === "approved") {
+      await session.run(
+        "MERGE (admin:User {id:$adminId})-[:APPROVED]->(user:User {id:$userId})",
+        { adminId, userId }
+      );
+    } else {
+      await session.run(
+        "MERGE (admin:User {id:$adminId})-[:REJECTED]->(user:User {id:$userId})",
+        { adminId, userId }
+      );
+    }
+    await session.close();
+
+    res.json({ message: `Request ${status}` });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+const getGraphData = async (req, res) => {
+  try {
+    const session = driver.session();
+    const result = await session.run("MATCH (n)-[r]->(m) RETURN n, r, m");
+    await session.close();
+
+    const nodes = [];
+    const links = [];
+    const nodeIds = new Set();
+
+    result.records.forEach(record => {
+      const n = record.get('n');
+      const m = record.get('m');
+      const r = record.get('r');
+
+      if (!nodeIds.has(n.identity.toNumber())) {
+        nodes.push({ id: n.identity.toNumber(), label: n.labels[0], properties: n.properties });
+        nodeIds.add(n.identity.toNumber());
+      }
+      if (!nodeIds.has(m.identity.toNumber())) {
+        nodes.push({ id: m.identity.toNumber(), label: m.labels[0], properties: m.properties });
+        nodeIds.add(m.identity.toNumber());
+      }
+
+      links.push({
+        source: n.identity.toNumber(),
+        target: m.identity.toNumber(),
+        label: r.type
+      });
+    });
+
+    res.json({ nodes, links });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+module.exports = { requestAccess, getRequests, reviewRequest, getGraphData };
