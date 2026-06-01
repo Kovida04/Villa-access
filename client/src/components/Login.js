@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { registerUser, loginUser, getVendorCategories } from "../services/api";
+import { registerUser, loginUser, getVendorCategories, getRoles, forgotPassword } from "../services/api";
 
 function Login() {
   const [isLogin, setIsLogin] = useState(true);
@@ -15,6 +15,7 @@ function Login() {
   });
   const navigate = useNavigate();
   const [categories, setCategories] = useState(["Electrical", "Plumbing", "HVAC", "Interiors", "Security", "Other"]);
+  const [roles, setRoles] = useState(["admin", "user", "family", "vendor", "visitors", "guests", "relatives"]);
 
   useEffect(() => {
     getVendorCategories()
@@ -24,6 +25,14 @@ function Login() {
         }
       })
       .catch(err => console.error("Error fetching vendor categories:", err));
+
+    getRoles()
+      .then(res => {
+        if (res.data && Array.isArray(res.data)) {
+          setRoles(res.data.map(r => r.name));
+        }
+      })
+      .catch(err => console.error("Error fetching user roles:", err));
   }, []);
 
   const handleSubmit = async (e) => {
@@ -47,6 +56,19 @@ function Login() {
       }
     } catch (err) {
       alert("Error processing request: " + (err.response?.data?.error || err.message));
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    if (!formData.email) {
+      alert("Please enter your email in the email field first.");
+      return;
+    }
+    try {
+      await forgotPassword(formData.email);
+      alert("Forgot password request sent to admin! The administrator will review it.");
+    } catch (error) {
+      alert("Error: " + (error.response?.data?.error || error.message));
     }
   };
 
@@ -114,18 +136,17 @@ function Login() {
               onChange={e => setFormData({ ...formData, role: e.target.value })}
             >
               {isLogin ? (
-                <>
-                  <option value="user">User</option>
-                  <option value="family">Family Member</option>
-                  <option value="vendor">Vendor</option>
-                  <option value="admin">Admin</option>
-                </>
+                roles.map(r => (
+                  <option key={r} value={r}>
+                    {r === "family" ? "Family Member" : r.charAt(0).toUpperCase() + r.slice(1)}
+                  </option>
+                ))
               ) : (
-                <>
-                  <option value="user">User</option>
-                  <option value="family">Family Member</option>
-                  <option value="vendor">Vendor</option>
-                </>
+                roles.filter(r => r !== "admin").map(r => (
+                  <option key={r} value={r}>
+                    {r === "family" ? "Family Member" : r.charAt(0).toUpperCase() + r.slice(1)}
+                  </option>
+                ))
               )}
             </select>
           </div>
@@ -160,6 +181,17 @@ function Login() {
           )}
 
           <button type="submit" className="btn-primary form-submit">Continue</button>
+          
+          {isLogin && (
+            <button 
+              type="button" 
+              className="btn-secondary" 
+              style={{ width: "100%", marginTop: "10px" }}
+              onClick={handleForgotPassword}
+            >
+              Forgot Password?
+            </button>
+          )}
         </form>
       </div>
     </div>

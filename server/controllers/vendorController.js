@@ -1,4 +1,4 @@
-const { getVendors, createVendorRequest, getPendingVendorRequests, updateVendorRequestStatus, updateVendorRequestOutcome, getUserApprovedVendors } = require("../models/vendorModel");
+const { getVendors, createVendorRequest, getPendingVendorRequests, getPastVendorRequests, updateVendorRequestStatus, updateVendorRequestOutcome, getUserApprovedVendors } = require("../models/vendorModel");
 const driver = require("../config/neo4j");
 
 const listVendors = async (req, res) => {
@@ -28,6 +28,13 @@ const requestContact = async (req, res) => {
 const getAdminPendingRequests = async (req, res) => {
   try {
     const requests = await getPendingVendorRequests();
+    res.json(requests);
+  } catch (err) { res.status(500).json({ error: err.message }); }
+};
+
+const getAdminPastRequests = async (req, res) => {
+  try {
+    const requests = await getPastVendorRequests();
     res.json(requests);
   } catch (err) { res.status(500).json({ error: err.message }); }
 };
@@ -87,4 +94,4 @@ const updateOutcome = async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 };
 
-module.exports = { listVendors, requestContact, getAdminPendingRequests, reviewContactRequest, getMyContacts, updateOutcome };
+module.exports = { listVendors, requestContact, getAdminPendingRequests, getAdminPastRequests, reviewContactRequest, getMyContacts, updateOutcome };

@@ -18,13 +18,14 @@ const getVillaData = async (req, res) => {
     let sensitive = null;
 
     let role = null;
+    let accessibility = 'generic';
     let isApproved = false;
 
     if (userId) {
-      const userRes = await pool.query("SELECT role FROM users WHERE id = $1", [userId]);
+      const userRes = await pool.query("SELECT role, accessibility FROM users WHERE id = $1", [userId]);
       if (userRes.rows.length > 0) {
         role = userRes.rows[0].role;
-        premium = await Villa.findOne({ type: 'premium' });
+        accessibility = userRes.rows[0].accessibility || 'generic';
 
         if (role === 'admin') {
           isApproved = true;
@@ -36,7 +37,28 @@ const getVillaData = async (req, res) => {
           }
         }
 
-        if (isApproved) {
+        const hasPremiumAccess = (
+          role === 'admin' ||
+          role === 'visitors' ||
+          role === 'guests' ||
+          role === 'relatives' ||
+          accessibility === 'premium' ||
+          accessibility === 'sensitive' ||
+          isApproved
+        );
+
+        const hasSensitiveAccess = (
+          role === 'admin' ||
+          role === 'relatives' ||
+          accessibility === 'sensitive' ||
+          isApproved
+        );
+
+        if (hasPremiumAccess) {
+          premium = await Villa.findOne({ type: 'premium' });
+        }
+
+        if (hasSensitiveAccess) {
           sensitive = await Villa.findOne({ type: 'sensitive' });
         }
       }

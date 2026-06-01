@@ -36,7 +36,7 @@ function Vendors() {
 
   const handleRequestContact = async (vendorId) => {
     try {
-      await requestVendorContact({ vendorId }, userId);
+      await requestVendorContact(vendorId);
       alert("Contact request sent successfully! Awaiting owner review.");
       fetchData(); // reload
     } catch (err) {

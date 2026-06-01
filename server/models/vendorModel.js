@@ -24,6 +24,18 @@ const getPendingVendorRequests = async () => {
   return res.rows;
 };
 
+const getPastVendorRequests = async () => {
+  const res = await pool.query(`
+    SELECT r.id, r.user_id, r.vendor_id, r.status, r.outcome, r.created_at, u.name as user_name, v.name as vendor_name 
+    FROM vendor_requests r
+    JOIN users u ON r.user_id = u.id
+    JOIN users v ON r.vendor_id = v.id
+    WHERE r.status != 'pending'
+    ORDER BY r.created_at DESC
+  `);
+  return res.rows;
+};
+
 const updateVendorRequestStatus = async (id, status) => {
   const res = await pool.query(
     "UPDATE vendor_requests SET status = $1 WHERE id = $2 RETURNING *",
@@ -50,4 +62,4 @@ const getUserApprovedVendors = async (userId) => {
   return res.rows;
 };
 
-module.exports = { getVendors, createVendorRequest, getPendingVendorRequests, updateVendorRequestStatus, updateVendorRequestOutcome, getUserApprovedVendors };
+module.exports = { getVendors, createVendorRequest, getPendingVendorRequests, getPastVendorRequests, updateVendorRequestStatus, updateVendorRequestOutcome, getUserApprovedVendors };

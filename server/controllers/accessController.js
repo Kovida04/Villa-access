@@ -1,4 +1,4 @@
-const { createRequest, getPendingRequests, updateRequestStatus } = require("../models/approvalModel");
+const { createRequest, getPendingRequests, getPastRequests, updateRequestStatus } = require("../models/approvalModel");
 const driver = require("../config/neo4j");
 
 const requestAccess = async (req, res) => {
@@ -23,6 +23,15 @@ const requestAccess = async (req, res) => {
 const getRequests = async (req, res) => {
   try {
     const requests = await getPendingRequests();
+    res.json(requests);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+const getPastAccessRequests = async (req, res) => {
+  try {
+    const requests = await getPastRequests();
     res.json(requests);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -93,4 +102,4 @@ const getGraphData = async (req, res) => {
   }
 };
 
-module.exports = { requestAccess, getRequests, reviewRequest, getGraphData };
+module.exports = { requestAccess, getRequests, getPastAccessRequests, reviewRequest, getGraphData };

@@ -54,6 +54,10 @@ function Navbar() {
     return location.pathname === path;
   };
 
+  if (location.pathname === "/admin" || location.pathname === "/dashboard") {
+    return null;
+  }
+
   return (
     <nav className="navbar">
       <Link to="/" className="nav-brand">
