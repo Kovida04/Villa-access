@@ -16,17 +16,17 @@ const register = async (req, res) => {
          MERGE (c:Category {name: $category})
          MERGE (r)-[:HAS_CATEGORY]->(c)
          MERGE (u:User {id: $id})
-         SET u.name = $name, u.phone = $phone, u.email = $email, u.role = 'vendor'
+         SET u.name = $name, u.phone = $phone, u.email = $email, u.role = 'vendor', u.category = $category, u.accessibility = $accessibility
          MERGE (c)-[:HAS_VENDOR]->(u)`,
-        { category: category || 'Uncategorized', id: user.id.toString(), name, phone, email }
+        { category: category || 'Uncategorized', id: user.id.toString(), name, phone, email, accessibility }
       );
     } else if (role === 'family') {
       await session.run(
         `MERGE (r:Role {name: 'Family Member'})
          MERGE (u:User {id: $id})
-         SET u.name = $name, u.phone = $phone, u.email = $email, u.role = 'family'
+         SET u.name = $name, u.phone = $phone, u.email = $email, u.role = 'family', u.accessibility = $accessibility
          MERGE (r)-[:HAS_FAMILY]->(u)`,
-        { id: user.id.toString(), name, phone, email }
+        { id: user.id.toString(), name, phone, email, accessibility }
       );
     } else {
       const roleName = role.charAt(0).toUpperCase() + role.slice(1);
@@ -35,9 +35,9 @@ const register = async (req, res) => {
       await session.run(
         `MERGE (r:Role {name: $roleName})
          MERGE (u:User {id: $id})
-         SET u.name = $name, u.phone = $phone, u.email = $email, u.role = $role
+         SET u.name = $name, u.phone = $phone, u.email = $email, u.role = $role, u.accessibility = $accessibility
          MERGE (r)-[:${relationName}]->(u)`,
-        { roleName, id: user.id.toString(), name, phone, email, role }
+        { roleName, id: user.id.toString(), name, phone, email, role, accessibility }
       );
     }
 
@@ -123,17 +123,17 @@ const adminCreateUser = async (req, res) => {
          MERGE (c:Category {name: $category})
          MERGE (r)-[:HAS_CATEGORY]->(c)
          MERGE (u:User {id: $id})
-         SET u.name = $name, u.phone = $phone, u.email = $email, u.role = 'vendor'
+         SET u.name = $name, u.phone = $phone, u.email = $email, u.role = 'vendor', u.category = $category, u.accessibility = $accessibility
          MERGE (c)-[:HAS_VENDOR]->(u)`,
-        { category: category || 'Uncategorized', id: user.id.toString(), name, phone, email }
+        { category: category || 'Uncategorized', id: user.id.toString(), name, phone, email, accessibility }
       );
     } else if (role === 'family') {
       await session.run(
         `MERGE (r:Role {name: 'Family Member'})
          MERGE (u:User {id: $id})
-         SET u.name = $name, u.phone = $phone, u.email = $email, u.role = 'family'
+         SET u.name = $name, u.phone = $phone, u.email = $email, u.role = 'family', u.accessibility = $accessibility
          MERGE (r)-[:HAS_FAMILY]->(u)`,
-        { id: user.id.toString(), name, phone, email }
+        { id: user.id.toString(), name, phone, email, accessibility }
       );
     } else {
       const roleName = role.charAt(0).toUpperCase() + role.slice(1);
@@ -142,9 +142,9 @@ const adminCreateUser = async (req, res) => {
       await session.run(
         `MERGE (r:Role {name: $roleName})
          MERGE (u:User {id: $id})
-         SET u.name = $name, u.phone = $phone, u.email = $email, u.role = $role
+         SET u.name = $name, u.phone = $phone, u.email = $email, u.role = $role, u.accessibility = $accessibility
          MERGE (r)-[:${relationName}]->(u)`,
-        { roleName, id: user.id.toString(), name, phone, email, role }
+        { roleName, id: user.id.toString(), name, phone, email, role, accessibility }
       );
     }
 
@@ -201,8 +201,8 @@ const editUser = async (req, res) => {
     
     // Update basic user properties
     await session.run(
-      "MATCH (u:User {id: $id}) SET u.name = $name, u.phone = $phone, u.email = $email, u.role = $role",
-      { id: id.toString(), name, phone, email, role }
+      "MATCH (u:User {id: $id}) SET u.name = $name, u.phone = $phone, u.email = $email, u.role = $role, u.category = $category, u.accessibility = $accessibility",
+      { id: id.toString(), name, phone, email, role, category: category || '', accessibility }
     );
 
     // Clean old role relationships

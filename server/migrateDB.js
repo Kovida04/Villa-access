@@ -13,6 +13,8 @@ const runMigration = async () => {
     await pool.query("ALTER TABLE users ALTER COLUMN accessibility SET DEFAULT 'premium';");
     // Update existing values to 'premium' for non-admin, non-family users
     await pool.query("UPDATE users SET accessibility = 'premium' WHERE (role IN ('user', 'guests', 'visitors') OR accessibility = 'generic');");
+    // Update admin users to 'confidential'
+    await pool.query("UPDATE users SET accessibility = 'confidential' WHERE role = 'admin';");
     console.log("PostgreSQL update completed.");
 
     // 2. Clear old Neo4j accessibility and contact relationships to rebuild them cleanly
@@ -33,11 +35,13 @@ const runMigration = async () => {
       const phone = u.phone || '';
       const email = u.email || '';
 
+      const category = u.category || '';
+
       // Update User node properties
       await session.run(
         `MERGE (u:User {id: $id})
-         SET u.name = $name, u.phone = $phone, u.email = $email, u.role = $role`,
-        { id: idStr, name, phone, email, role }
+         SET u.name = $name, u.phone = $phone, u.email = $email, u.role = $role, u.category = $category, u.accessibility = $accessibility`,
+        { id: idStr, name, phone, email, role, category, accessibility }
       );
 
       // Clean role relationships for this user to rebuild them

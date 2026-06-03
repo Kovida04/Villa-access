@@ -8,7 +8,8 @@ import {
 import { 
   Sparkles, Phone, Mail, CheckCircle2, XCircle, Info, ShieldAlert, 
   Clock, ArrowRight, Menu, X, LogOut, Home, Map, BookOpen, Users, 
-  Shield, Search, ChevronDown, ChevronUp, Lock, Calendar, LayoutDashboard, Download
+  Shield, Search, ChevronDown, ChevronUp, Lock, Calendar, LayoutDashboard, Download,
+  ChevronLeft, ChevronRight
 } from "lucide-react";
 
 // Local FAQ list
@@ -93,6 +94,12 @@ function Dashboard() {
   // Sub-tabs for Villa Info component inside tab
   const [villaActiveTab, setVillaActiveTab] = useState("overview");
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+
+  // Image slideshow indices for the Welcome tab
+  const [genImgIndex, setGenImgIndex] = useState(0);
+  const [premImgIndex, setPremImgIndex] = useState(0);
+  const [sensImgIndex, setSensImgIndex] = useState(0);
+  const [confImgIndex, setConfImgIndex] = useState(0);
 
   // FAQ search state
   const [search, setSearch] = useState("");
@@ -405,81 +412,261 @@ function Dashboard() {
           <div style={{ display: "flex", flexDirection: "column", gap: "40px", animation: "modalEnter 0.3s ease" }}>
             
             {/* General Info (Plot events, main themes) */}
-            <div className="card" style={{ display: "flex", flexDirection: "column", gap: "12px", background: "linear-gradient(135deg, #fdfbf7 0%, #f7f1e5 100%)", borderLeft: "6px solid var(--accent-color)", padding: "32px" }}>
-              <span className="badge" style={{ alignSelf: "flex-start", backgroundColor: "rgba(211, 107, 57, 0.1)", color: "var(--accent-color)" }}>General Concierge</span>
-              <h1 className="font-serif" style={{ fontSize: "2.6rem", marginBottom: "4px", color: "var(--text-color)" }}>Welcome, {userName}!</h1>
-              <p style={{ color: "var(--text-secondary)", fontSize: "1.15rem" }}>
-                {generic?.welcomeMessage || "A sanctuary of light, warmth, and quiet elegance."}
-              </p>
-              
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "20px", marginTop: "24px" }}>
-                <div style={{ padding: "16px", border: "1px solid var(--card-border)", borderRadius: "8px", backgroundColor: "#ffffff" }}>
-                  <span style={{ fontSize: "0.75rem", textTransform: "uppercase", fontWeight: "700", color: "var(--text-secondary)" }}>Main Entrance</span>
-                  <p style={{ fontSize: "1.1rem", fontWeight: "600", margin: "4px 0 0 0" }}>{generic?.mainEntrance || "South Entrance"}</p>
+            <div className="card" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "32px", background: "linear-gradient(135deg, #fdfbf7 0%, #f7f1e5 100%)", borderLeft: "6px solid var(--accent-color)", padding: "32px" }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: "12px", justifyContent: "center" }}>
+                <span className="badge" style={{ alignSelf: "flex-start", backgroundColor: "rgba(211, 107, 57, 0.1)", color: "var(--accent-color)" }}>General Concierge</span>
+                <h1 className="font-serif" style={{ fontSize: "2.4rem", marginBottom: "4px", color: "var(--text-color)" }}>Welcome, {userName}!</h1>
+                <p style={{ color: "var(--text-secondary)", fontSize: "1.1rem", lineHeight: "1.6" }}>
+                  {generic?.welcomeMessage || "A sanctuary of light, warmth, and quiet elegance."}
+                </p>
+                
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: "14px", marginTop: "16px" }}>
+                  <div style={{ padding: "12px 16px", border: "1px solid var(--card-border)", borderRadius: "8px", backgroundColor: "#ffffff" }}>
+                    <span style={{ fontSize: "0.75rem", textTransform: "uppercase", fontWeight: "700", color: "var(--text-secondary)" }}>Main Entrance</span>
+                    <p style={{ fontSize: "1rem", fontWeight: "600", margin: "4px 0 0 0" }}>{generic?.mainEntrance || "South Entrance"}</p>
+                  </div>
+                  <div style={{ padding: "12px 16px", border: "1px solid var(--card-border)", borderRadius: "8px", backgroundColor: "#ffffff" }}>
+                    <span style={{ fontSize: "0.75rem", textTransform: "uppercase", fontWeight: "700", color: "var(--text-secondary)" }}>Living Room Theme</span>
+                    <p style={{ fontSize: "1rem", fontWeight: "600", margin: "4px 0 0 0" }}>{generic?.livingRoomTheme || "Mediterranean Warm"}</p>
+                  </div>
+                  <div style={{ padding: "12px 16px", border: "1px solid var(--card-border)", borderRadius: "8px", backgroundColor: "#ffffff" }}>
+                    <span style={{ fontSize: "0.75rem", textTransform: "uppercase", fontWeight: "700", color: "var(--text-secondary)" }}>Plot Size</span>
+                    <p style={{ fontSize: "1rem", fontWeight: "600", margin: "4px 0 0 0" }}>{generic?.plotSize || "8,000 sq ft"}</p>
+                  </div>
+                  <div style={{ padding: "12px 16px", border: "1px solid var(--card-border)", borderRadius: "8px", backgroundColor: "#ffffff" }}>
+                    <span style={{ fontSize: "0.75rem", textTransform: "uppercase", fontWeight: "700", color: "var(--text-secondary)" }}>Common Rooms</span>
+                    <p style={{ fontSize: "0.9rem", fontWeight: "600", margin: "4px 0 0 0" }}>{(generic?.commonRooms || []).join(", ")}</p>
+                  </div>
                 </div>
-                <div style={{ padding: "16px", border: "1px solid var(--card-border)", borderRadius: "8px", backgroundColor: "#ffffff" }}>
-                  <span style={{ fontSize: "0.75rem", textTransform: "uppercase", fontWeight: "700", color: "var(--text-secondary)" }}>Living Room Theme</span>
-                  <p style={{ fontSize: "1.1rem", fontWeight: "600", margin: "4px 0 0 0" }}>{generic?.livingRoomTheme || "Mediterranean Warm"}</p>
-                </div>
-                <div style={{ padding: "16px", border: "1px solid var(--card-border)", borderRadius: "8px", backgroundColor: "#ffffff" }}>
-                  <span style={{ fontSize: "0.75rem", textTransform: "uppercase", fontWeight: "700", color: "var(--text-secondary)" }}>Plot Size</span>
-                  <p style={{ fontSize: "1.1rem", fontWeight: "600", margin: "4px 0 0 0" }}>{generic?.plotSize || "8,000 sq ft"}</p>
-                </div>
+              </div>
+
+              {/* Slider Column */}
+              <div style={{ height: "350px", borderRadius: "16px", overflow: "hidden", position: "relative", border: "1px solid var(--card-border)", boxShadow: "0 8px 20px rgba(0,0,0,0.05)" }}>
+                {generic?.images && generic.images.length > 0 ? (
+                  <div style={{ width: "100%", height: "100%", position: "relative" }}>
+                    <img 
+                      src={generic.images[genImgIndex]} 
+                      alt="General Villa View" 
+                      style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} 
+                    />
+                    {generic.images.length > 1 && (
+                      <>
+                        <button 
+                          onClick={() => setGenImgIndex(prev => (prev === 0 ? generic.images.length - 1 : prev - 1))}
+                          style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-50%)", background: "rgba(255,255,255,0.85)", border: "none", borderRadius: "50%", width: "36px", height: "36px", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 2px 6px rgba(0,0,0,0.1)" }}
+                        >
+                          <ChevronLeft size={20} />
+                        </button>
+                        <button 
+                          onClick={() => setGenImgIndex(prev => (prev === generic.images.length - 1 ? 0 : prev + 1))}
+                          style={{ position: "absolute", right: "12px", top: "50%", transform: "translateY(-50%)", background: "rgba(255,255,255,0.85)", border: "none", borderRadius: "50%", width: "36px", height: "36px", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 2px 6px rgba(0,0,0,0.1)" }}
+                        >
+                          <ChevronRight size={20} />
+                        </button>
+                        <div style={{ position: "absolute", bottom: "14px", left: "50%", transform: "translateX(-50%)", display: "flex", gap: "6px", backgroundColor: "rgba(0,0,0,0.3)", padding: "4px 8px", borderRadius: "10px" }}>
+                          {generic.images.map((_, idx) => (
+                            <span key={idx} style={{ width: "8px", height: "8px", borderRadius: "50%", background: idx === genImgIndex ? "#ffffff" : "rgba(255,255,255,0.5)" }} />
+                          ))}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                ) : (
+                  <div style={{ display: "flex", height: "100%", alignItems: "center", justifyContent: "center", background: "#eae6df" }}>No image available</div>
+                )}
               </div>
             </div>
 
             {/* Premium Info Section (If User Has Permission) */}
             {hasPremiumAccess && (
-              <div className="card" style={{ display: "flex", flexDirection: "column", gap: "16px", padding: "32px", borderLeft: "6px solid var(--secondary-color)", animation: "modalEnter 0.4s ease" }}>
-                <span className="badge badge-verified" style={{ alignSelf: "flex-start" }}>Premium Access Unlocked</span>
-                <h2 className="font-serif" style={{ fontSize: "1.8rem", color: "var(--text-color)" }}>Interior Design & Accents</h2>
-                <p style={{ color: "var(--text-secondary)", marginTop: "-8px" }}>Exclusive design, palette details, lighting architectures, and premium material options.</p>
-                
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "16px", marginTop: "12px" }}>
-                  <div style={{ padding: "16px", border: "1px solid var(--card-border)", borderRadius: "8px" }}>
-                    <span style={{ fontSize: "0.75rem", textTransform: "uppercase", color: "var(--text-secondary)" }}>Concept Style</span>
-                    <p style={{ fontSize: "1rem", fontWeight: "600", margin: "4px 0 0 0" }}>{premium?.interiorConcept || "Mediterranean Warm Contemporary"}</p>
+              <div className="card" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "32px", padding: "32px", borderLeft: "6px solid var(--secondary-color)", animation: "modalEnter 0.4s ease" }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: "12px", justifyContent: "center" }}>
+                  <span className="badge badge-verified" style={{ alignSelf: "flex-start" }}>Premium Access Unlocked</span>
+                  <h2 className="font-serif" style={{ fontSize: "1.8rem", color: "var(--text-color)", margin: "0" }}>Interior Design & Accents</h2>
+                  <p style={{ color: "var(--text-secondary)", fontSize: "0.95rem", lineHeight: "1.5" }}>Exclusive design, palette details, lighting architectures, and premium material options.</p>
+                  
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: "14px", marginTop: "12px" }}>
+                    <div style={{ padding: "12px 16px", border: "1px solid var(--card-border)", borderRadius: "8px", backgroundColor: "#ffffff" }}>
+                      <span style={{ fontSize: "0.75rem", textTransform: "uppercase", color: "var(--text-secondary)" }}>Concept Style</span>
+                      <p style={{ fontSize: "0.95rem", fontWeight: "600", margin: "4px 0 0 0" }}>{premium?.interiorConcept || "Mediterranean Contemporary"}</p>
+                    </div>
+                    <div style={{ padding: "12px 16px", border: "1px solid var(--card-border)", borderRadius: "8px", backgroundColor: "#ffffff" }}>
+                      <span style={{ fontSize: "0.75rem", textTransform: "uppercase", color: "var(--text-secondary)" }}>Paint & Shade</span>
+                      <p style={{ fontSize: "0.95rem", fontWeight: "600", margin: "4px 0 0 0" }}>{premium?.paintBrand || "Asian Paints 'Antique Ivory'"}</p>
+                    </div>
+                    <div style={{ padding: "12px 16px", border: "1px solid var(--card-border)", borderRadius: "8px", backgroundColor: "#ffffff" }}>
+                      <span style={{ fontSize: "0.75rem", textTransform: "uppercase", color: "var(--text-secondary)" }}>Flooring</span>
+                      <p style={{ fontSize: "0.95rem", fontWeight: "600", margin: "4px 0 0 0" }}>{premium?.flooring || "Italian Marble"}</p>
+                    </div>
+                    <div style={{ padding: "12px 16px", border: "1px solid var(--card-border)", borderRadius: "8px", backgroundColor: "#ffffff" }}>
+                      <span style={{ fontSize: "0.75rem", textTransform: "uppercase", color: "var(--text-secondary)" }}>Furniture</span>
+                      <p style={{ fontSize: "0.95rem", fontWeight: "600", margin: "4px 0 0 0" }}>{premium?.furniture || "Bespoke Teak"}</p>
+                    </div>
                   </div>
-                  <div style={{ padding: "16px", border: "1px solid var(--card-border)", borderRadius: "8px" }}>
-                    <span style={{ fontSize: "0.75rem", textTransform: "uppercase", color: "var(--text-secondary)" }}>Paint & Wall Shade</span>
-                    <p style={{ fontSize: "1rem", fontWeight: "600", margin: "4px 0 0 0" }}>{premium?.paintBrand || "Asian Paints 'Antique Ivory'"}</p>
-                  </div>
-                  <div style={{ padding: "16px", border: "1px solid var(--card-border)", borderRadius: "8px" }}>
-                    <span style={{ fontSize: "0.75rem", textTransform: "uppercase", color: "var(--text-secondary)" }}>Flooring Inlays</span>
-                    <p style={{ fontSize: "1rem", fontWeight: "600", margin: "4px 0 0 0" }}>{premium?.flooring || "Italian Marble / Terracotta"}</p>
-                  </div>
-                  <div style={{ padding: "16px", border: "1px solid var(--card-border)", borderRadius: "8px" }}>
-                    <span style={{ fontSize: "0.75rem", textTransform: "uppercase", color: "var(--text-secondary)" }}>Bespoke Furniture</span>
-                    <p style={{ fontSize: "1rem", fontWeight: "600", margin: "4px 0 0 0" }}>{premium?.furniture || "Bespoke Handcrafted Teak"}</p>
-                  </div>
+                </div>
+
+                {/* Premium Slideshow */}
+                <div style={{ height: "350px", borderRadius: "16px", overflow: "hidden", position: "relative", border: "1px solid var(--card-border)", boxShadow: "0 8px 20px rgba(0,0,0,0.05)" }}>
+                  {premium?.images && premium.images.length > 0 ? (
+                    <div style={{ width: "100%", height: "100%", position: "relative" }}>
+                      <img 
+                        src={premium.images[premImgIndex]} 
+                        alt="Premium Interior View" 
+                        style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} 
+                      />
+                      {premium.images.length > 1 && (
+                        <>
+                          <button 
+                            onClick={() => setPremImgIndex(prev => (prev === 0 ? premium.images.length - 1 : prev - 1))}
+                            style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-50%)", background: "rgba(255,255,255,0.85)", border: "none", borderRadius: "50%", width: "36px", height: "36px", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 2px 6px rgba(0,0,0,0.1)" }}
+                          >
+                            <ChevronLeft size={20} />
+                          </button>
+                          <button 
+                            onClick={() => setPremImgIndex(prev => (prev === premium.images.length - 1 ? 0 : prev + 1))}
+                            style={{ position: "absolute", right: "12px", top: "50%", transform: "translateY(-50%)", background: "rgba(255,255,255,0.85)", border: "none", borderRadius: "50%", width: "36px", height: "36px", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 2px 6px rgba(0,0,0,0.1)" }}
+                          >
+                            <ChevronRight size={20} />
+                          </button>
+                          <div style={{ position: "absolute", bottom: "14px", left: "50%", transform: "translateX(-50%)", display: "flex", gap: "6px", backgroundColor: "rgba(0,0,0,0.3)", padding: "4px 8px", borderRadius: "10px" }}>
+                            {premium.images.map((_, idx) => (
+                              <span key={idx} style={{ width: "8px", height: "8px", borderRadius: "50%", background: idx === premImgIndex ? "#ffffff" : "rgba(255,255,255,0.5)" }} />
+                            ))}
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  ) : (
+                    <div style={{ display: "flex", height: "100%", alignItems: "center", justifyContent: "center", background: "#eae6df" }}>No image available</div>
+                  )}
                 </div>
               </div>
             )}
 
             {/* Sensitive Info Section (If User Has Permission) */}
             {hasSensitiveAccess && (
-              <div className="card" style={{ display: "flex", flexDirection: "column", gap: "16px", padding: "32px", borderLeft: "6px solid #4a5568", animation: "modalEnter 0.5s ease" }}>
-                <span className="badge badge-restricted" style={{ alignSelf: "flex-start", backgroundColor: "rgba(74, 85, 104, 0.1)", color: "#4a5568", borderColor: "rgba(74, 85, 104, 0.2)" }}>Sensitive Access Unlocked</span>
-                <h2 className="font-serif" style={{ fontSize: "1.8rem", color: "var(--text-color)" }}>Technical & Financial Blueprints</h2>
-                <p style={{ color: "var(--text-secondary)", marginTop: "-8px" }}>Room dimensions, total costs, safety controls, and contractor listings.</p>
-                
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "16px", marginTop: "12px" }}>
-                  <div style={{ padding: "16px", border: "1px solid var(--card-border)", borderRadius: "8px" }}>
-                    <span style={{ fontSize: "0.75rem", textTransform: "uppercase", color: "var(--text-secondary)" }}>Room Dimensions</span>
-                    <p style={{ fontSize: "1rem", fontWeight: "600", margin: "4px 0 0 0" }}>{sensitive?.roomDimensions || "Master: 15x20, Guest: 12x15"}</p>
+              <div className="card" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "32px", padding: "32px", borderLeft: "6px solid #4a5568", animation: "modalEnter 0.5s ease" }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: "12px", justifyContent: "center" }}>
+                  <span className="badge badge-restricted" style={{ alignSelf: "flex-start", backgroundColor: "rgba(74, 85, 104, 0.1)", color: "#4a5568", borderColor: "rgba(74, 85, 104, 0.2)" }}>Sensitive Access Unlocked</span>
+                  <h2 className="font-serif" style={{ fontSize: "1.8rem", color: "var(--text-color)", margin: "0" }}>Technical & Financial Blueprints</h2>
+                  <p style={{ color: "var(--text-secondary)", fontSize: "0.95rem", lineHeight: "1.5" }}>Room dimensions, total costs, safety controls, and contractor listings.</p>
+                  
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: "14px", marginTop: "12px" }}>
+                    <div style={{ padding: "12px 16px", border: "1px solid var(--card-border)", borderRadius: "8px", backgroundColor: "#ffffff" }}>
+                      <span style={{ fontSize: "0.75rem", textTransform: "uppercase", color: "var(--text-secondary)" }}>Dimensions</span>
+                      <p style={{ fontSize: "0.95rem", fontWeight: "600", margin: "4px 0 0 0" }}>{sensitive?.roomDimensions || "Master: 15x20"}</p>
+                    </div>
+                    <div style={{ padding: "12px 16px", border: "1px solid var(--card-border)", borderRadius: "8px", backgroundColor: "#ffffff" }}>
+                      <span style={{ fontSize: "0.75rem", textTransform: "uppercase", color: "var(--text-secondary)" }}>Project Cost</span>
+                      <p style={{ fontSize: "0.95rem", fontWeight: "600", margin: "4px 0 0 0" }}>{sensitive?.interiorCost || "₹1.2 Cr"}</p>
+                    </div>
+                    <div style={{ padding: "12px 16px", border: "1px solid var(--card-border)", borderRadius: "8px", backgroundColor: "#ffffff" }}>
+                      <span style={{ fontSize: "0.75rem", textTransform: "uppercase", color: "var(--text-secondary)" }}>Smart Devices</span>
+                      <p style={{ fontSize: "0.95rem", fontWeight: "600", margin: "4px 0 0 0" }}>{sensitive?.smartHomeDevices || "Control4 system"}</p>
+                    </div>
+                    <div style={{ padding: "12px 16px", border: "1px solid var(--card-border)", borderRadius: "8px", backgroundColor: "#ffffff" }}>
+                      <span style={{ fontSize: "0.75rem", textTransform: "uppercase", color: "var(--text-secondary)" }}>Security Rack</span>
+                      <p style={{ fontSize: "0.95rem", fontWeight: "600", margin: "4px 0 0 0" }}>{sensitive?.securityLocations || "Loft DVR"}</p>
+                    </div>
                   </div>
-                  <div style={{ padding: "16px", border: "1px solid var(--card-border)", borderRadius: "8px" }}>
-                    <span style={{ fontSize: "0.75rem", textTransform: "uppercase", color: "var(--text-secondary)" }}>Project Cost Outline</span>
-                    <p style={{ fontSize: "1rem", fontWeight: "600", margin: "4px 0 0 0" }}>{sensitive?.interiorCost || "₹1.2 Cr"}</p>
+                </div>
+
+                {/* Sensitive Slideshow */}
+                <div style={{ height: "350px", borderRadius: "16px", overflow: "hidden", position: "relative", border: "1px solid var(--card-border)", boxShadow: "0 8px 20px rgba(0,0,0,0.05)" }}>
+                  {sensitive?.images && sensitive.images.length > 0 ? (
+                    <div style={{ width: "100%", height: "100%", position: "relative" }}>
+                      <img 
+                        src={sensitive.images[sensImgIndex]} 
+                        alt="Sensitive Blueprint View" 
+                        style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} 
+                      />
+                      {sensitive.images.length > 1 && (
+                        <>
+                          <button 
+                            onClick={() => setSensImgIndex(prev => (prev === 0 ? sensitive.images.length - 1 : prev - 1))}
+                            style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-50%)", background: "rgba(255,255,255,0.85)", border: "none", borderRadius: "50%", width: "36px", height: "36px", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 2px 6px rgba(0,0,0,0.1)" }}
+                          >
+                            <ChevronLeft size={20} />
+                          </button>
+                          <button 
+                            onClick={() => setSensImgIndex(prev => (prev === sensitive.images.length - 1 ? 0 : prev + 1))}
+                            style={{ position: "absolute", right: "12px", top: "50%", transform: "translateY(-50%)", background: "rgba(255,255,255,0.85)", border: "none", borderRadius: "50%", width: "36px", height: "36px", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 2px 6px rgba(0,0,0,0.1)" }}
+                          >
+                            <ChevronRight size={20} />
+                          </button>
+                          <div style={{ position: "absolute", bottom: "14px", left: "50%", transform: "translateX(-50%)", display: "flex", gap: "6px", backgroundColor: "rgba(0,0,0,0.3)", padding: "4px 8px", borderRadius: "10px" }}>
+                            {sensitive.images.map((_, idx) => (
+                              <span key={idx} style={{ width: "8px", height: "8px", borderRadius: "50%", background: idx === sensImgIndex ? "#ffffff" : "rgba(255,255,255,0.5)" }} />
+                            ))}
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  ) : (
+                    <div style={{ display: "flex", height: "100%", alignItems: "center", justifyContent: "center", background: "#eae6df" }}>No image available</div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Confidential Info Section (If User Has Permission) */}
+            {hasConfidentialAccess && (
+              <div className="card" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "32px", padding: "32px", borderLeft: "6px solid var(--destructive)", animation: "modalEnter 0.6s ease" }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: "12px", justifyContent: "center" }}>
+                  <span className="badge badge-restricted" style={{ alignSelf: "flex-start", backgroundColor: "rgba(220, 38, 38, 0.1)", color: "var(--destructive)", borderColor: "rgba(220, 38, 38, 0.2)" }}>Confidential Access Unlocked</span>
+                  <h2 className="font-serif" style={{ fontSize: "1.8rem", color: "var(--text-color)", margin: "0" }}>Confidential Safety & Controls</h2>
+                  <p style={{ color: "var(--text-secondary)", fontSize: "0.95rem", lineHeight: "1.5" }}>Emergency shutdown protocols, key overrides, locker locations.</p>
+                  
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: "14px", marginTop: "12px" }}>
+                    <div style={{ padding: "12px 16px", border: "1px solid var(--card-border)", borderRadius: "8px", backgroundColor: "#ffffff" }}>
+                      <span style={{ fontSize: "0.75rem", textTransform: "uppercase", color: "var(--text-secondary)" }}>Safe Locker</span>
+                      <p style={{ fontSize: "0.95rem", fontWeight: "600", margin: "4px 0 0 0" }}>{confidential?.safeLocker || "Behind wardrobe"}</p>
+                    </div>
+                    <div style={{ padding: "12px 16px", border: "1px solid var(--card-border)", borderRadius: "8px", backgroundColor: "#ffffff" }}>
+                      <span style={{ fontSize: "0.75rem", textTransform: "uppercase", color: "var(--text-secondary)" }}>Emergency Bypass</span>
+                      <p style={{ fontSize: "0.95rem", fontWeight: "600", margin: "4px 0 0 0" }}>{confidential?.emergencyBypass || "Pantry closet"}</p>
+                    </div>
+                    <div style={{ padding: "12px 16px", border: "1px solid var(--card-border)", borderRadius: "8px", backgroundColor: "#ffffff", gridColumn: "span 2" }}>
+                      <span style={{ fontSize: "0.75rem", textTransform: "uppercase", color: "var(--text-secondary)" }}>Gas Supply Valve</span>
+                      <p style={{ fontSize: "0.95rem", fontWeight: "600", margin: "4px 0 0 0" }}>{confidential?.gasShutoff || "Patio deck"}</p>
+                    </div>
                   </div>
-                  <div style={{ padding: "16px", border: "1px solid var(--card-border)", borderRadius: "8px" }}>
-                    <span style={{ fontSize: "0.75rem", textTransform: "uppercase", color: "var(--text-secondary)" }}>Smart Home Network</span>
-                    <p style={{ fontSize: "1rem", fontWeight: "600", margin: "4px 0 0 0" }}>{sensitive?.smartHomeDevices || "Control4 system, smart nodes"}</p>
-                  </div>
-                  <div style={{ padding: "16px", border: "1px solid var(--card-border)", borderRadius: "8px" }}>
-                    <span style={{ fontSize: "0.75rem", textTransform: "uppercase", color: "var(--text-secondary)" }}>Security System Rack</span>
-                    <p style={{ fontSize: "1rem", fontWeight: "600", margin: "4px 0 0 0" }}>{sensitive?.securityLocations || "Loft DVR, entryway keypad"}</p>
-                  </div>
+                </div>
+
+                {/* Confidential Slideshow */}
+                <div style={{ height: "350px", borderRadius: "16px", overflow: "hidden", position: "relative", border: "1px solid var(--card-border)", boxShadow: "0 8px 20px rgba(0,0,0,0.05)" }}>
+                  {confidential?.images && confidential.images.length > 0 ? (
+                    <div style={{ width: "100%", height: "100%", position: "relative" }}>
+                      <img 
+                        src={confidential.images[confImgIndex]} 
+                        alt="Confidential Safety View" 
+                        style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} 
+                      />
+                      {confidential.images.length > 1 && (
+                        <>
+                          <button 
+                            onClick={() => setConfImgIndex(prev => (prev === 0 ? confidential.images.length - 1 : prev - 1))}
+                            style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-50%)", background: "rgba(255,255,255,0.85)", border: "none", borderRadius: "50%", width: "36px", height: "36px", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 2px 6px rgba(0,0,0,0.1)" }}
+                          >
+                            <ChevronLeft size={20} />
+                          </button>
+                          <button 
+                            onClick={() => setConfImgIndex(prev => (prev === confidential.images.length - 1 ? 0 : prev + 1))}
+                            style={{ position: "absolute", right: "12px", top: "50%", transform: "translateY(-50%)", background: "rgba(255,255,255,0.85)", border: "none", borderRadius: "50%", width: "36px", height: "36px", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 2px 6px rgba(0,0,0,0.1)" }}
+                          >
+                            <ChevronRight size={20} />
+                          </button>
+                          <div style={{ position: "absolute", bottom: "14px", left: "50%", transform: "translateX(-50%)", display: "flex", gap: "6px", backgroundColor: "rgba(0,0,0,0.3)", padding: "4px 8px", borderRadius: "10px" }}>
+                            {confidential.images.map((_, idx) => (
+                              <span key={idx} style={{ width: "8px", height: "8px", borderRadius: "50%", background: idx === confImgIndex ? "#ffffff" : "rgba(255,255,255,0.5)" }} />
+                            ))}
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  ) : (
+                    <div style={{ display: "flex", height: "100%", alignItems: "center", justifyContent: "center", background: "#eae6df" }}>No image available</div>
+                  )}
                 </div>
               </div>
             )}

@@ -82,6 +82,7 @@ function AdminDashboard() {
   const [viewingVendorDetails, setViewingVendorDetails] = useState(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [graphFilter, setGraphFilter] = useState("all");
+  const [accessSubFilter, setAccessSubFilter] = useState("general");
 
   useEffect(() => {
     fetchRequests();
@@ -379,29 +380,88 @@ function AdminDashboard() {
     if (!graphData.nodes || !graphData.links) return { nodes: [], links: [] };
     if (graphFilter === "all") return graphData;
 
-    let filteredLinks = [...graphData.links];
-    if (graphFilter === "category_accessibility") {
-      filteredLinks = graphData.links.filter(l => 
-        l.type === "HAS_FAMILY" || l.type === "HAS_VENDOR" || l.type === "HAS_VISITORS" || l.type === "HAS_GUESTS" || l.type === "HAS_RELATIVES" || l.type === "HAS_USER" || l.type === "HAS_ADMIN" ||
-        l.label === "HAS_FAMILY" || l.label === "HAS_VENDOR" || l.label === "HAS_VISITORS" || l.label === "HAS_GUESTS" || l.label === "HAS_RELATIVES" || l.label === "HAS_USER" || l.label === "HAS_ADMIN" ||
-        l.type === "HAS_CATEGORY" || l.label === "HAS_CATEGORY" ||
-        l.type === "HAS_ACCESSIBILITY" || l.label === "HAS_ACCESSIBILITY"
-      );
-    } else if (graphFilter === "categories") {
-      filteredLinks = graphData.links.filter(l => l.type === "HAS_CATEGORY" || l.label === "HAS_CATEGORY");
+    let filteredLinks = [];
+    let filteredNodes = [];
+
+    if (graphFilter === "accessibility") {
+      const displayNames = {
+        general: "General Info",
+        premium: "Premium Info",
+        sensitive: "Sensitive Info",
+        confidential: "Confidential Info"
+      };
+      const targetDisplayName = displayNames[accessSubFilter] || "General Info";
+      const targetNodeId = "acc_" + accessSubFilter;
+
+      const accNode = {
+        id: targetNodeId,
+        label: "Accessibility",
+        properties: { name: targetDisplayName }
+      };
+
+      const ranks = {
+        generic: 1,
+        general: 1,
+        premium: 2,
+        sensitive: 3,
+        confidential: 4
+      };
+
+      const targetRank = ranks[accessSubFilter] || 1;
+
+      // Compile user accessibility levels from HAS_ACCESSIBILITY links and node properties
+      const userAccMap = {};
+      const accNodes = {};
+      
+      graphData.nodes.forEach(n => {
+        if (n.label === "Accessibility") {
+          accNodes[n.id] = n.properties?.name || "";
+        }
+      });
+
+      graphData.links.forEach(l => {
+        if (l.label === "HAS_ACCESSIBILITY" || l.type === "HAS_ACCESSIBILITY") {
+          const sourceId = typeof l.source === 'object' ? l.source.id : l.source;
+          const targetId = typeof l.target === 'object' ? l.target.id : l.target;
+          if (accNodes[targetId]) {
+            userAccMap[sourceId] = accNodes[targetId];
+          }
+        }
+      });
+
+      // Filter user nodes that meet the criteria
+      const userNodes = graphData.nodes.filter(n => {
+        if (n.label !== "User") return false;
+        const rawUserAcc = n.properties?.accessibility || userAccMap[n.id] || "premium";
+        const userAcc = rawUserAcc.toLowerCase();
+        const userRank = ranks[userAcc] || 1;
+        return userRank >= targetRank;
+      });
+
+      filteredNodes = [accNode, ...userNodes];
+
+      // Build explicit links from user nodes to accessibility node
+      filteredLinks = userNodes.map(u => ({
+        source: u.id,
+        target: targetNodeId,
+        label: "HAS_ACCESSIBILITY"
+      }));
+
     } else if (graphFilter === "contact_info") {
+      // Find who contacted who
       filteredLinks = graphData.links.filter(l => l.type === "HAS_CONTACTED" || l.label === "HAS_CONTACTED");
+
+      const connectedNodeIds = new Set();
+      filteredLinks.forEach(link => {
+        const sourceId = typeof link.source === 'object' ? link.source.id : link.source;
+        const targetId = typeof link.target === 'object' ? link.target.id : link.target;
+        connectedNodeIds.add(sourceId);
+        connectedNodeIds.add(targetId);
+      });
+
+      filteredNodes = graphData.nodes.filter(node => connectedNodeIds.has(node.id));
     }
 
-    const connectedNodeIds = new Set();
-    filteredLinks.forEach(link => {
-      const sourceId = typeof link.source === 'object' ? link.source.id : link.source;
-      const targetId = typeof link.target === 'object' ? link.target.id : link.target;
-      connectedNodeIds.add(sourceId);
-      connectedNodeIds.add(targetId);
-    });
-
-    const filteredNodes = graphData.nodes.filter(node => connectedNodeIds.has(node.id));
     return { nodes: filteredNodes, links: filteredLinks };
   };
 
@@ -1140,6 +1200,7 @@ function AdminDashboard() {
               <button type="button" className={`btn-secondary ${cmsType === "generic" ? "btn-primary" : ""}`} style={{ backgroundColor: cmsType === "generic" ? "var(--accent-color)" : "", color: cmsType === "generic" ? "white" : "" }} onClick={() => {setCmsType("generic"); setIsEditingCMS(false);}}>Generic Info</button>
               <button type="button" className={`btn-secondary ${cmsType === "premium" ? "btn-primary" : ""}`} style={{ backgroundColor: cmsType === "premium" ? "var(--accent-color)" : "", color: cmsType === "premium" ? "white" : "" }} onClick={() => {setCmsType("premium"); setIsEditingCMS(false);}}>Premium Info</button>
               <button type="button" className={`btn-secondary ${cmsType === "sensitive" ? "btn-primary" : ""}`} style={{ backgroundColor: cmsType === "sensitive" ? "var(--accent-color)" : "", color: cmsType === "sensitive" ? "white" : "" }} onClick={() => {setCmsType("sensitive"); setIsEditingCMS(false);}}>Sensitive Info</button>
+              <button type="button" className={`btn-secondary ${cmsType === "confidential" ? "btn-primary" : ""}`} style={{ backgroundColor: cmsType === "confidential" ? "var(--accent-color)" : "", color: cmsType === "confidential" ? "white" : "" }} onClick={() => {setCmsType("confidential"); setIsEditingCMS(false);}}>Confidential Info</button>
             </div>
 
             <JSONEditor 
@@ -1203,31 +1264,75 @@ function AdminDashboard() {
             </p>
 
             {/* Neo4j Graph Filtering buttons */}
-            <div style={{ display: "flex", gap: "10px", marginBottom: "20px", flexWrap: "wrap" }}>
-              <button 
-                type="button" 
-                className={`btn-secondary ${graphFilter === "all" ? "active" : ""}`}
-                style={{ backgroundColor: graphFilter === "all" ? "var(--accent-color)" : "", color: graphFilter === "all" ? "white" : "" }}
-                onClick={() => setGraphFilter("all")}
-              >
-                Show All
-              </button>
-              <button 
-                type="button" 
-                className={`btn-secondary ${graphFilter === "category_accessibility" ? "active" : ""}`}
-                style={{ backgroundColor: graphFilter === "category_accessibility" ? "var(--accent-color)" : "", color: graphFilter === "category_accessibility" ? "white" : "" }}
-                onClick={() => setGraphFilter("category_accessibility")}
-              >
-                Category ➔ Users (by Role) ➔ Accessibility
-              </button>
-              <button 
-                type="button" 
-                className={`btn-secondary ${graphFilter === "contact_info" ? "active" : ""}`}
-                style={{ backgroundColor: graphFilter === "contact_info" ? "var(--accent-color)" : "", color: graphFilter === "contact_info" ? "white" : "" }}
-                onClick={() => setGraphFilter("contact_info")}
-              >
-                Contact Info (User ➔ Has Contacted ➔ Vendor)
-              </button>
+            <div style={{ display: "flex", flexDirection: "column", gap: "12px", marginBottom: "20px" }}>
+              <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+                <button 
+                  type="button" 
+                  className={`btn-secondary ${graphFilter === "all" ? "active" : ""}`}
+                  style={{ backgroundColor: graphFilter === "all" ? "var(--accent-color)" : "", color: graphFilter === "all" ? "white" : "" }}
+                  onClick={() => setGraphFilter("all")}
+                >
+                  Show All
+                </button>
+                <button 
+                  type="button" 
+                  className={`btn-secondary ${graphFilter === "accessibility" ? "active" : ""}`}
+                  style={{ backgroundColor: graphFilter === "accessibility" ? "var(--accent-color)" : "", color: graphFilter === "accessibility" ? "white" : "" }}
+                  onClick={() => {
+                    setGraphFilter("accessibility");
+                    setAccessSubFilter("general");
+                  }}
+                >
+                  Accessibility
+                </button>
+                <button 
+                  type="button" 
+                  className={`btn-secondary ${graphFilter === "contact_info" ? "active" : ""}`}
+                  style={{ backgroundColor: graphFilter === "contact_info" ? "var(--accent-color)" : "", color: graphFilter === "contact_info" ? "white" : "" }}
+                  onClick={() => setGraphFilter("contact_info")}
+                >
+                  Contacts
+                </button>
+              </div>
+
+              {/* Accessibility Sub-options */}
+              {graphFilter === "accessibility" && (
+                <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", padding: "12px", backgroundColor: "#fbf8f3", borderRadius: "8px", border: "1px solid var(--card-border)" }}>
+                  <span style={{ fontSize: "0.85rem", fontWeight: "700", color: "var(--text-secondary)", alignSelf: "center", marginRight: "8px" }}>Accessibility Filter:</span>
+                  <button 
+                    type="button" 
+                    className={`btn-secondary ${accessSubFilter === "general" ? "active" : ""}`}
+                    style={{ fontSize: "0.8rem", padding: "6px 12px", backgroundColor: accessSubFilter === "general" ? "var(--accent-color)" : "white", color: accessSubFilter === "general" ? "white" : "var(--text-color)" }}
+                    onClick={() => setAccessSubFilter("general")}
+                  >
+                    General Info
+                  </button>
+                  <button 
+                    type="button" 
+                    className={`btn-secondary ${accessSubFilter === "premium" ? "active" : ""}`}
+                    style={{ fontSize: "0.8rem", padding: "6px 12px", backgroundColor: accessSubFilter === "premium" ? "var(--accent-color)" : "white", color: accessSubFilter === "premium" ? "white" : "var(--text-color)" }}
+                    onClick={() => setAccessSubFilter("premium")}
+                  >
+                    Premium Info
+                  </button>
+                  <button 
+                    type="button" 
+                    className={`btn-secondary ${accessSubFilter === "sensitive" ? "active" : ""}`}
+                    style={{ fontSize: "0.8rem", padding: "6px 12px", backgroundColor: accessSubFilter === "sensitive" ? "var(--accent-color)" : "white", color: accessSubFilter === "sensitive" ? "white" : "var(--text-color)" }}
+                    onClick={() => setAccessSubFilter("sensitive")}
+                  >
+                    Sensitive Info
+                  </button>
+                  <button 
+                    type="button" 
+                    className={`btn-secondary ${accessSubFilter === "confidential" ? "active" : ""}`}
+                    style={{ fontSize: "0.8rem", padding: "6px 12px", backgroundColor: accessSubFilter === "confidential" ? "var(--accent-color)" : "white", color: accessSubFilter === "confidential" ? "white" : "var(--text-color)" }}
+                    onClick={() => setAccessSubFilter("confidential")}
+                  >
+                    Confidential Info
+                  </button>
+                </div>
+              )}
             </div>
  
             <div style={{ border: "1px solid var(--card-border)", borderRadius: "12px", overflow: "hidden", display: "flex", justifyContent: "center", background: "#fcfbf9" }}>
@@ -1245,10 +1350,18 @@ function AdminDashboard() {
                     if (node.label === "Role") {
                       return `Role: ${node.properties?.name || 'N/A'}`;
                     }
+                    if (node.properties?.role === "vendor") {
+                      const vendorCategory = node.properties?.category || "Vendor";
+                      return `ID: ${node.properties?.id || 'N/A'}\nName: ${node.properties?.name || 'N/A'} (${vendorCategory})\nRole: Vendor\nEmail: ${node.properties?.email || 'N/A'}\nPhone: ${node.properties?.phone || 'N/A'}`;
+                    }
                     return `ID: ${node.properties?.id || 'N/A'}\nName: ${node.properties?.name || 'N/A'}\nRole: ${node.properties?.role || 'N/A'}\nEmail: ${node.properties?.email || 'N/A'}\nPhone: ${node.properties?.phone || 'N/A'}`;
                   }}
                   nodeCanvasObject={(node, ctx, globalScale) => {
-                    const label = node.properties?.name || node.properties?.id || node.label || "";
+                    let label = node.properties?.name || node.properties?.id || node.label || "";
+                    if (node.properties?.role === "vendor") {
+                      const vendorCategory = node.properties?.category || "Vendor";
+                      label = `${node.properties?.name || 'Vendor'} (${vendorCategory})`;
+                    }
                     const fontSize = 13 / globalScale;
                     ctx.font = `${fontSize}px Sans-Serif`;
                     

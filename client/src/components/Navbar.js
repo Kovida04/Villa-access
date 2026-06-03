@@ -57,7 +57,7 @@ function Navbar() {
     return location.pathname === path;
   };
 
-  if (location.pathname === "/admin" || location.pathname === "/dashboard") {
+  if (location.pathname === "/admin" || location.pathname === "/dashboard" || location.pathname === "/login") {
     return null;
   }
 
@@ -102,10 +102,10 @@ function Navbar() {
             </>
           ) : (
             <>
-              <Link to="/login" className="nav-link" style={{ fontWeight: "600" }}>
+              <Link to="/login" state={{ isLogin: true }} className="nav-link" style={{ fontWeight: "600" }}>
                 Sign In
               </Link>
-              <Link to="/login" className="btn-primary" style={{ padding: "8px 16px", borderRadius: "12px", fontSize: "0.85rem" }} onClick={() => navigate("/login")}>
+              <Link to="/login" state={{ isLogin: false }} className="btn-primary" style={{ padding: "8px 16px", borderRadius: "12px", fontSize: "0.85rem" }}>
                 Register
               </Link>
             </>
