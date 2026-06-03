@@ -36,7 +36,11 @@ const seedDatabase = async () => {
         commonRooms: ["Grand Hall", "Dining Room", "Open Kitchen", "Guest Lounge"],
         plotSize: "5,000 sq ft",
         floorLayoutDescription: "Open concept ground floor with centralized courtyard.",
-        images: ["https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=1600&q=80"]
+        images: [
+          "http://localhost:5000/images/gen1outside.png",
+          "http://localhost:5000/images/gen2outside.jpg",
+          "http://localhost:5000/images/gen3outside.jpg"
+        ]
       }
     };
 
@@ -66,7 +70,15 @@ const seedDatabase = async () => {
       }
     };
 
-    await Villa.insertMany([genericData, premiumData, sensitiveData]);
+    const confidentialData = {
+      type: "confidential",
+      data: {
+        safeLocker: "Behind wardrobe panel in master dressing room",
+        emergencyBypass: "Pantry closet (Code: 4892#)"
+      }
+    };
+
+    await Villa.insertMany([genericData, premiumData, sensitiveData, confidentialData]);
     console.log("Successfully seeded generic, premium, and sensitive data!");
     
     process.exit(0);

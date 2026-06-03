@@ -4,12 +4,13 @@ import {
   getAnnouncements, createAnnouncement, deleteAnnouncement, 
   getGraphData, getAdminVendorRequests, reviewVendorRequest,
   getPastRequests, getPastVendorRequests, getRoles, addRole, adminCreateUser, getVendorCategories,
-  forgotPassword, getAdminUsers, updateAdminUser, deleteAdminUser, getActivityStats, adminResetPassword
+  forgotPassword, getAdminUsers, updateAdminUser, deleteAdminUser, getActivityStats, adminResetPassword,
+  getVendorsList
 } from "../services/api";
 import ForceGraph2D from "react-force-graph-2d";
 import { 
   Users, ShieldAlert, Activity, CheckCircle2, Clock, Trash2, Send, Database, 
-  Network, UserPlus, PlusCircle, Menu, X, LogOut, Edit, HelpCircle, Lock, Calendar, LayoutDashboard
+  Network, UserPlus, PlusCircle, Menu, X, LogOut, Edit, HelpCircle, Lock, Calendar, LayoutDashboard, Eye, Phone, Mail
 } from "lucide-react";
 import JSONEditor from "../components/JSONEditor";
 
@@ -51,14 +52,34 @@ function AdminDashboard() {
     password: "",
     category: "",
     otherCategory: "",
-    accessibility: "generic"
+    accessibility: "sensitive",
+    isNamePrivate: false,
+    isEmailPrivate: false,
+    isPhonePrivate: false
   });
   const [categories, setCategories] = useState([]);
+
+  // Vendor Directory state
+  const [vendorsList, setVendorsList] = useState([]);
+  const [showAddVendorModal, setShowAddVendorModal] = useState(false);
+  const [newVendor, setNewVendor] = useState({
+    name: "",
+    phone: "",
+    email: "",
+    password: "",
+    category: "Electrical",
+    otherCategory: "",
+    accessibility: "sensitive",
+    isNamePrivate: false,
+    isEmailPrivate: false,
+    isPhonePrivate: false
+  });
 
   // New admin features states
   const [usersList, setUsersList] = useState([]);
   const [activityStats, setActivityStats] = useState({ registrations: [], logins: [] });
   const [editingUser, setEditingUser] = useState(null);
+  const [viewingVendorDetails, setViewingVendorDetails] = useState(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [graphFilter, setGraphFilter] = useState("all");
 
@@ -73,6 +94,7 @@ function AdminDashboard() {
     fetchCategories();
     fetchUsersList();
     fetchActivityStatsData();
+    fetchVendorsList();
   }, []);
 
   useEffect(() => {
@@ -146,6 +168,15 @@ function AdminDashboard() {
     }
   };
 
+  const fetchVendorsList = async () => {
+    try {
+      const res = await getVendorsList();
+      setVendorsList(res.data);
+    } catch (err) {
+      console.error("Error fetching vendors:", err);
+    }
+  };
+
   const handleEditUser = (user) => {
     setEditingUser({
       id: user.id,
@@ -155,7 +186,10 @@ function AdminDashboard() {
       role: user.role,
       category: user.category || "",
       accessibility: user.accessibility || "generic",
-      password: ""
+      password: "",
+      isNamePrivate: user.is_name_private || user.isNamePrivate || false,
+      isEmailPrivate: user.is_email_private || user.isEmailPrivate || false,
+      isPhonePrivate: user.is_phone_private || user.isPhonePrivate || false
     });
   };
 
@@ -170,6 +204,7 @@ function AdminDashboard() {
       setEditingUser(null);
       fetchUsersList();
       fetchGraphData();
+      fetchVendorsList();
     } catch (err) {
       alert("Error updating user: " + (err.response?.data?.error || err.message));
     }
@@ -182,6 +217,7 @@ function AdminDashboard() {
       alert("User deleted successfully!");
       fetchUsersList();
       fetchGraphData();
+      fetchVendorsList();
     } catch (err) {
       alert("Error deleting user: " + (err.response?.data?.error || err.message));
     }
@@ -220,7 +256,10 @@ function AdminDashboard() {
       const finalCategory = newUser.category === "Other" ? newUser.otherCategory : newUser.category;
       await adminCreateUser({
         ...newUser,
-        category: newUser.role === 'vendor' ? finalCategory : null
+        category: newUser.role === 'vendor' ? finalCategory : null,
+        isNamePrivate: newUser.role === 'vendor' ? newUser.isNamePrivate : false,
+        isEmailPrivate: newUser.role === 'vendor' ? newUser.isEmailPrivate : false,
+        isPhonePrivate: newUser.role === 'vendor' ? newUser.isPhonePrivate : false
       });
       alert(`User created successfully: ${newUser.name}`);
       setNewUser({
@@ -231,13 +270,52 @@ function AdminDashboard() {
         password: "",
         category: "",
         otherCategory: "",
-        accessibility: "generic"
+        accessibility: "sensitive",
+        isNamePrivate: false,
+        isEmailPrivate: false,
+        isPhonePrivate: false
       });
       fetchGraphData(); // update network graph
       fetchUsersList();
       fetchActivityStatsData();
+      fetchVendorsList();
     } catch (err) {
       alert("Error creating user: " + (err.response?.data?.error || err.message));
+    }
+  };
+
+  const handleAddVendorSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      const finalCategory = newVendor.category === "Other" ? newVendor.otherCategory : newVendor.category;
+      await adminCreateUser({
+        ...newVendor,
+        role: "vendor",
+        category: finalCategory,
+        isNamePrivate: newVendor.isNamePrivate,
+        isEmailPrivate: newVendor.isEmailPrivate,
+        isPhonePrivate: newVendor.isPhonePrivate
+      });
+      alert(`Vendor created successfully: ${newVendor.name}`);
+      setShowAddVendorModal(false);
+      setNewVendor({
+        name: "",
+        phone: "",
+        email: "",
+        password: "",
+        category: "Electrical",
+        otherCategory: "",
+        accessibility: "sensitive",
+        isNamePrivate: false,
+        isEmailPrivate: false,
+        isPhonePrivate: false
+      });
+      fetchVendorsList();
+      fetchUsersList();
+      fetchGraphData();
+      fetchActivityStatsData();
+    } catch (err) {
+      alert("Error creating vendor: " + (err.response?.data?.error || err.message));
     }
   };
 
@@ -302,15 +380,17 @@ function AdminDashboard() {
     if (graphFilter === "all") return graphData;
 
     let filteredLinks = [...graphData.links];
-    if (graphFilter === "approvals") {
+    if (graphFilter === "category_accessibility") {
       filteredLinks = graphData.links.filter(l => 
-        l.type === "HAS_FAMILY" || l.type === "HAS_VENDOR" || l.type === "HAS_VISITORS" || l.type === "HAS_GUESTS" || l.type === "HAS_RELATIVES" ||
-        l.label === "HAS_FAMILY" || l.label === "HAS_VENDOR" || l.label === "HAS_VISITORS" || l.label === "HAS_GUESTS" || l.label === "HAS_RELATIVES"
+        l.type === "HAS_FAMILY" || l.type === "HAS_VENDOR" || l.type === "HAS_VISITORS" || l.type === "HAS_GUESTS" || l.type === "HAS_RELATIVES" || l.type === "HAS_USER" || l.type === "HAS_ADMIN" ||
+        l.label === "HAS_FAMILY" || l.label === "HAS_VENDOR" || l.label === "HAS_VISITORS" || l.label === "HAS_GUESTS" || l.label === "HAS_RELATIVES" || l.label === "HAS_USER" || l.label === "HAS_ADMIN" ||
+        l.type === "HAS_CATEGORY" || l.label === "HAS_CATEGORY" ||
+        l.type === "HAS_ACCESSIBILITY" || l.label === "HAS_ACCESSIBILITY"
       );
     } else if (graphFilter === "categories") {
       filteredLinks = graphData.links.filter(l => l.type === "HAS_CATEGORY" || l.label === "HAS_CATEGORY");
-    } else if (graphFilter === "vendors") {
-      filteredLinks = graphData.links.filter(l => l.type === "HAS_VENDOR" || l.label === "HAS_VENDOR");
+    } else if (graphFilter === "contact_info") {
+      filteredLinks = graphData.links.filter(l => l.type === "HAS_CONTACTED" || l.label === "HAS_CONTACTED");
     }
 
     const connectedNodeIds = new Set();
@@ -427,7 +507,7 @@ function AdminDashboard() {
         zIndex: 100,
         transition: "width 0.25s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s ease"
       }}>
-        <div>
+        <div style={{ flex: 1, overflowY: "auto", minHeight: 0, scrollbarWidth: "none", display: "flex", flexDirection: "column" }} className="sidebar-scrollable-content">
           {/* Header with always-visible Hamburger Icon */}
           <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "24px", borderBottom: "1px solid #f1eeea", paddingBottom: "16px", overflow: "hidden" }}>
             <div style={{ minWidth: "20px", display: "flex", justifyContent: "center" }}>
@@ -497,6 +577,17 @@ function AdminDashboard() {
             </button>
             
             <button 
+              className={`tabs-trigger ${activeTab === "vendors" ? "active" : ""}`} 
+              onClick={() => { setActiveTab("vendors"); setSidebarOpen(false); }}
+              style={{ width: "100%", justifyContent: "flex-start", display: "flex", alignItems: "center", border: "none", background: "none", cursor: "pointer", padding: "10px 12px", borderRadius: "8px", fontSize: "0.9rem" }}
+            >
+              <div style={{ minWidth: "20px", display: "flex", justifyContent: "center" }}>
+                <Users size={18} />
+              </div>
+              <span className="sidebar-label" style={{ marginLeft: "10px" }}>Vendor Directory</span>
+            </button>
+            
+            <button 
               className={`tabs-trigger ${activeTab === "content" ? "active" : ""}`} 
               onClick={() => { setActiveTab("content"); setSidebarOpen(false); }}
               style={{ width: "100%", justifyContent: "flex-start", display: "flex", alignItems: "center", border: "none", background: "none", cursor: "pointer", padding: "10px 12px", borderRadius: "8px", fontSize: "0.9rem" }}
@@ -532,7 +623,7 @@ function AdminDashboard() {
         </div>
 
         {/* Sidebar Profile & Logout */}
-        <div style={{ borderTop: "1px solid #f1eeea", paddingTop: "16px", display: "flex", flexDirection: "column", gap: "12px", overflow: "hidden" }}>
+        <div style={{ borderTop: "1px solid #f1eeea", paddingTop: "16px", display: "flex", flexDirection: "column", gap: "12px", overflow: "hidden", flexShrink: 0 }}>
           <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
             <div style={{ minWidth: "36px", height: "36px", borderRadius: "50%", backgroundColor: "var(--accent-color)", color: "white", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "bold" }}>
               A
@@ -882,9 +973,9 @@ function AdminDashboard() {
                       value={newUser.accessibility}
                       onChange={e => setNewUser({ ...newUser, accessibility: e.target.value })}
                     >
-                      <option value="generic">Generic (Default)</option>
-                      <option value="premium">Premium (Visitors/Guests)</option>
-                      <option value="sensitive">Sensitive (Relatives)</option>
+                      <option value="sensitive">Sensitive</option>
+                      <option value="premium">Premium</option>
+                      <option value="confidential">Confidential</option>
                     </select>
                   </div>
 
@@ -916,6 +1007,36 @@ function AdminDashboard() {
                         onChange={e => setNewUser({ ...newUser, otherCategory: e.target.value })} 
                         required 
                       />
+                    </div>
+                  )}
+
+                  {newUser.role === "vendor" && (
+                    <div style={{ margin: "15px 0", display: "flex", flexDirection: "column", gap: "10px", textAlign: "left" }}>
+                      <span style={{ fontSize: "0.85rem", fontWeight: "600", color: "var(--text-secondary)" }}>Privacy Settings</span>
+                      <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "0.85rem", cursor: "pointer", color: "var(--text-color)" }}>
+                        <input 
+                          type="checkbox" 
+                          checked={newUser.isNamePrivate} 
+                          onChange={e => setNewUser({ ...newUser, isNamePrivate: e.target.checked })} 
+                        />
+                        Keep Name Private
+                      </label>
+                      <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "0.85rem", cursor: "pointer", color: "var(--text-color)" }}>
+                        <input 
+                          type="checkbox" 
+                          checked={newUser.isEmailPrivate} 
+                          onChange={e => setNewUser({ ...newUser, isEmailPrivate: e.target.checked })} 
+                        />
+                        Keep Email Private
+                      </label>
+                      <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "0.85rem", cursor: "pointer", color: "var(--text-color)" }}>
+                        <input 
+                          type="checkbox" 
+                          checked={newUser.isPhonePrivate} 
+                          onChange={e => setNewUser({ ...newUser, isPhonePrivate: e.target.checked })} 
+                        />
+                        Keep Phone Number Private
+                      </label>
                     </div>
                   )}
 
@@ -1093,61 +1214,66 @@ function AdminDashboard() {
               </button>
               <button 
                 type="button" 
-                className={`btn-secondary ${graphFilter === "approvals" ? "active" : ""}`}
-                style={{ backgroundColor: graphFilter === "approvals" ? "var(--accent-color)" : "", color: graphFilter === "approvals" ? "white" : "" }}
-                onClick={() => setGraphFilter("approvals")}
+                className={`btn-secondary ${graphFilter === "category_accessibility" ? "active" : ""}`}
+                style={{ backgroundColor: graphFilter === "category_accessibility" ? "var(--accent-color)" : "", color: graphFilter === "category_accessibility" ? "white" : "" }}
+                onClick={() => setGraphFilter("category_accessibility")}
               >
-                Approvals & Roles
+                Category ➔ Users (by Role) ➔ Accessibility
               </button>
               <button 
                 type="button" 
-                className={`btn-secondary ${graphFilter === "categories" ? "active" : ""}`}
-                style={{ backgroundColor: graphFilter === "categories" ? "var(--accent-color)" : "", color: graphFilter === "categories" ? "white" : "" }}
-                onClick={() => setGraphFilter("categories")}
+                className={`btn-secondary ${graphFilter === "contact_info" ? "active" : ""}`}
+                style={{ backgroundColor: graphFilter === "contact_info" ? "var(--accent-color)" : "", color: graphFilter === "contact_info" ? "white" : "" }}
+                onClick={() => setGraphFilter("contact_info")}
               >
-                Vendor Categories
-              </button>
-              <button 
-                type="button" 
-                className={`btn-secondary ${graphFilter === "vendors" ? "active" : ""}`}
-                style={{ backgroundColor: graphFilter === "vendors" ? "var(--accent-color)" : "", color: graphFilter === "vendors" ? "white" : "" }}
-                onClick={() => setGraphFilter("vendors")}
-              >
-                Vendor Assignments
+                Contact Info (User ➔ Has Contacted ➔ Vendor)
               </button>
             </div>
-
+ 
             <div style={{ border: "1px solid var(--card-border)", borderRadius: "12px", overflow: "hidden", display: "flex", justifyContent: "center", background: "#fcfbf9" }}>
               {getFilteredGraphData().nodes.length > 0 ? (
                 <ForceGraph2D
                   graphData={getFilteredGraphData()}
                   nodeAutoColorBy="label"
-                  nodeLabel={node => `ID: ${node.properties?.id || 'N/A'}\nEmail: ${node.properties?.email || 'N/A'}\nPhone: ${node.properties?.phone || 'N/A'}`}
+                  nodeLabel={node => {
+                    if (node.label === "Accessibility") {
+                      return `Accessibility: ${node.properties?.name || 'N/A'}`;
+                    }
+                    if (node.label === "Category") {
+                      return `Category: ${node.properties?.name || 'N/A'}`;
+                    }
+                    if (node.label === "Role") {
+                      return `Role: ${node.properties?.name || 'N/A'}`;
+                    }
+                    return `ID: ${node.properties?.id || 'N/A'}\nName: ${node.properties?.name || 'N/A'}\nRole: ${node.properties?.role || 'N/A'}\nEmail: ${node.properties?.email || 'N/A'}\nPhone: ${node.properties?.phone || 'N/A'}`;
+                  }}
                   nodeCanvasObject={(node, ctx, globalScale) => {
                     const label = node.properties?.name || node.properties?.id || node.label || "";
                     const fontSize = 13 / globalScale;
                     ctx.font = `${fontSize}px Sans-Serif`;
                     
                     let nodeColor = "#8c7e75";
-                    const nodeLabel = node.labels?.[0] || "";
+                    const nodeLabel = node.label || node.labels?.[0] || "";
                     const userRole = node.properties?.role || "";
                     
                     if (nodeLabel === "Role") {
                       nodeColor = "#b93c3c";
                     } else if (nodeLabel === "Category") {
                       nodeColor = "#d69e2e";
+                    } else if (nodeLabel === "Accessibility") {
+                      nodeColor = "#319795";
                     } else {
                       if (userRole === "admin") nodeColor = "#6b46c1";
                       else if (userRole === "family") nodeColor = "#dd6b20";
                       else if (userRole === "vendor") nodeColor = "#38a169";
                       else if (userRole === "visitors" || userRole === "guests" || userRole === "relatives") nodeColor = "#3182ce";
                     }
-
+ 
                     ctx.beginPath();
                     ctx.arc(node.x, node.y, 7, 0, 2 * Math.PI, false);
                     ctx.fillStyle = nodeColor;
                     ctx.fill();
-
+ 
                     ctx.textAlign = 'center';
                     ctx.textBaseline = 'top';
                     ctx.fillStyle = '#382c26';
@@ -1168,12 +1294,201 @@ function AdminDashboard() {
           </div>
         )}
 
+        {/* Vendors Directory Tab */}
+        {activeTab === "vendors" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: "30px", animation: "modalEnter 0.3s ease" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <div>
+                <h1 className="font-serif" style={{ fontSize: "2.2rem", marginBottom: "8px" }}>Vendor Directory</h1>
+                <p style={{ color: "var(--text-secondary)" }}>Manage registered contractors, craftsmen, and their privacy settings.</p>
+              </div>
+              <button className="btn-primary" onClick={() => setShowAddVendorModal(true)} style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <PlusCircle size={18} /> Add Vendor
+              </button>
+            </div>
+
+            {vendorsList.length === 0 ? (
+              <p style={{ color: "var(--text-secondary)" }}>No vendors found in directory.</p>
+            ) : (
+              <div className="grid-3">
+                {vendorsList.map((vendor) => (
+                  <div key={vendor.id || vendor._id} className="card" style={{ display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+                    <div>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
+                        <span className="badge" style={{ backgroundColor: "rgba(211, 107, 57, 0.1)", color: "var(--accent-color)" }}>{vendor.category}</span>
+                        {(vendor.is_name_private || vendor.is_email_private || vendor.is_phone_private) && (
+                          <span className="badge badge-restricted" style={{ display: "flex", alignItems: "center", gap: "4px" }}>
+                            <Lock size={10} /> Private Fields
+                          </span>
+                        )}
+                      </div>
+                      <h4 className="font-serif" style={{ fontSize: "1.25rem", margin: "0 0 12px 0", display: "flex", alignItems: "center", gap: "8px" }}>
+                        {vendor.name}
+                        {vendor.is_name_private && <Lock size={12} style={{ color: "var(--destructive)" }} title="Name is hidden from users" />}
+                      </h4>
+                      
+                      <div style={{ display: "flex", flexDirection: "column", gap: "8px", fontSize: "0.85rem", color: "var(--text-secondary)", marginBottom: "16px" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                          <strong>Phone:</strong> {vendor.phone}
+                          {vendor.is_phone_private && <span style={{ color: "var(--destructive)", fontSize: "0.75rem", marginLeft: "4px" }}>(Private)</span>}
+                        </div>
+                        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                          <strong>Email:</strong> {vendor.email}
+                          {vendor.is_email_private && <span style={{ color: "var(--destructive)", fontSize: "0.75rem", marginLeft: "4px" }}>(Private)</span>}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div style={{ borderTop: "1px solid rgba(227, 218, 201, 0.4)", paddingTop: "14px", display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                      <button className="btn-secondary" style={{ flex: "1 1 auto", padding: "6px 8px", fontSize: "0.85rem", display: "flex", alignItems: "center", justifyContent: "center", gap: "4px" }} onClick={() => setViewingVendorDetails(vendor)}>
+                        <Eye size={12} /> Details
+                      </button>
+                      <button className="btn-secondary" style={{ flex: "1 1 auto", padding: "6px 8px", fontSize: "0.85rem", display: "flex", alignItems: "center", justifyContent: "center", gap: "4px" }} onClick={() => handleEditUser(vendor)}>
+                        <Edit size={12} /> Edit
+                      </button>
+                      <button className="btn-secondary" style={{ color: "var(--destructive)", padding: "6px 8px", fontSize: "0.85rem" }} onClick={() => handleDeleteUser(vendor.id || vendor._id)}>
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
       </div>
+
+      {/* Add Vendor Modal Overlay */}
+      {showAddVendorModal && (
+        <div className="modal-overlay" style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.5)", display: "flex", justifyContent: "center", alignItems: "center", zIndex: 1000, overflowY: "auto", padding: "20px 0" }}>
+          <div className="card" style={{ width: "90%", maxWidth: "500px", padding: "30px", animation: "modalEnter 0.3s ease", backgroundColor: "#ffffff", maxHeight: "90vh", overflowY: "auto" }}>
+            <h3 className="font-serif" style={{ fontSize: "1.4rem", marginBottom: "16px" }}>Add New Vendor</h3>
+            <form onSubmit={handleAddVendorSubmit}>
+              <div className="form-group">
+                <label>Vendor Name</label>
+                <input 
+                  type="text" 
+                  className="form-control" 
+                  placeholder="e.g. Acme Plumbing"
+                  value={newVendor.name} 
+                  onChange={e => setNewVendor({ ...newVendor, name: e.target.value })} 
+                  required 
+                />
+              </div>
+              <div className="form-group">
+                <label>Phone Number</label>
+                <input 
+                  type="text" 
+                  className="form-control" 
+                  placeholder="e.g. +1 555-0199"
+                  value={newVendor.phone} 
+                  onChange={e => setNewVendor({ ...newVendor, phone: e.target.value })} 
+                  required 
+                />
+              </div>
+              <div className="form-group">
+                <label>Email Address</label>
+                <input 
+                  type="email" 
+                  className="form-control" 
+                  placeholder="e.g. info@acme.com"
+                  value={newVendor.email} 
+                  onChange={e => setNewVendor({ ...newVendor, email: e.target.value })} 
+                  required 
+                />
+              </div>
+              <div className="form-group">
+                <label>Password</label>
+                <input 
+                  type="password" 
+                  className="form-control" 
+                  placeholder="Password"
+                  value={newVendor.password} 
+                  onChange={e => setNewVendor({ ...newVendor, password: e.target.value })} 
+                  required 
+                />
+              </div>
+              <div className="form-group">
+                <label>Vendor Category</label>
+                <select 
+                  className="form-control"
+                  value={newVendor.category} 
+                  onChange={e => setNewVendor({ ...newVendor, category: e.target.value })}
+                  required
+                >
+                  {categories.map(cat => (
+                    <option key={cat} value={cat}>{cat}</option>
+                  ))}
+                </select>
+              </div>
+              {newVendor.category === "Other" && (
+                <div className="form-group">
+                  <label>Specify Category</label>
+                  <input 
+                    type="text" 
+                    className="form-control" 
+                    placeholder="Specify Category"
+                    value={newVendor.otherCategory} 
+                    onChange={e => setNewVendor({ ...newVendor, otherCategory: e.target.value })} 
+                    required 
+                  />
+                </div>
+              )}
+              <div className="form-group">
+                <label>Data Accessibility</label>
+                <select 
+                  className="form-control" 
+                  value={newVendor.accessibility} 
+                  onChange={e => setNewVendor({ ...newVendor, accessibility: e.target.value })}
+                >
+                  <option value="sensitive">Sensitive</option>
+                  <option value="premium">Premium</option>
+                  <option value="confidential">Confidential</option>
+                </select>
+              </div>
+              
+              <div style={{ margin: "15px 0", display: "flex", flexDirection: "column", gap: "10px", textAlign: "left" }}>
+                <span style={{ fontSize: "0.85rem", fontWeight: "600", color: "var(--text-secondary)" }}>Privacy Settings</span>
+                <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "0.85rem", cursor: "pointer", color: "var(--text-color)" }}>
+                  <input 
+                    type="checkbox" 
+                    checked={newVendor.isNamePrivate} 
+                    onChange={e => setNewVendor({ ...newVendor, isNamePrivate: e.target.checked })} 
+                  />
+                  Keep Name Private
+                </label>
+                <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "0.85rem", cursor: "pointer", color: "var(--text-color)" }}>
+                  <input 
+                    type="checkbox" 
+                    checked={newVendor.isEmailPrivate} 
+                    onChange={e => setNewVendor({ ...newVendor, isEmailPrivate: e.target.checked })} 
+                  />
+                  Keep Email Private
+                </label>
+                <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "0.85rem", cursor: "pointer", color: "var(--text-color)" }}>
+                  <input 
+                    type="checkbox" 
+                    checked={newVendor.isPhonePrivate} 
+                    onChange={e => setNewVendor({ ...newVendor, isPhonePrivate: e.target.checked })} 
+                  />
+                  Keep Phone Number Private
+                </label>
+              </div>
+
+              <div style={{ display: "flex", gap: "10px", marginTop: "20px", justifyContent: "flex-end" }}>
+                <button type="button" className="btn-secondary" onClick={() => setShowAddVendorModal(false)}>Cancel</button>
+                <button type="submit" className="btn-primary">Add Vendor</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Edit User Modal Overlay */}
       {editingUser && (
-        <div className="modal-overlay" style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.5)", display: "flex", justifyContent: "center", alignItems: "center", zIndex: 1000 }}>
-          <div className="card" style={{ width: "90%", maxWidth: "500px", padding: "30px", animation: "modalEnter 0.3s ease", backgroundColor: "#ffffff" }}>
+        <div className="modal-overlay" style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.5)", display: "flex", justifyContent: "center", alignItems: "center", zIndex: 1000, overflowY: "auto", padding: "20px 0" }}>
+          <div className="card" style={{ width: "90%", maxWidth: "500px", padding: "30px", animation: "modalEnter 0.3s ease", backgroundColor: "#ffffff", maxHeight: "90vh", overflowY: "auto" }}>
             <h3 className="font-serif" style={{ fontSize: "1.4rem", marginBottom: "16px" }}>Edit User: {editingUser.name}</h3>
             <form onSubmit={handleUpdateUser}>
               <div className="form-group">
@@ -1197,17 +1512,47 @@ function AdminDashboard() {
                 </select>
               </div>
               {editingUser.role === 'vendor' && (
-                <div className="form-group">
-                  <label>Vendor Category</label>
-                  <input type="text" className="form-control" value={editingUser.category || ""} onChange={e => setEditingUser({ ...editingUser, category: e.target.value })} required />
-                </div>
+                <>
+                  <div className="form-group">
+                    <label>Vendor Category</label>
+                    <input type="text" className="form-control" value={editingUser.category || ""} onChange={e => setEditingUser({ ...editingUser, category: e.target.value })} required />
+                  </div>
+                  
+                  <div style={{ margin: "15px 0", display: "flex", flexDirection: "column", gap: "10px", textAlign: "left" }}>
+                    <span style={{ fontSize: "0.85rem", fontWeight: "600", color: "var(--text-secondary)" }}>Privacy Settings</span>
+                    <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "0.85rem", cursor: "pointer", color: "var(--text-color)" }}>
+                      <input 
+                        type="checkbox" 
+                        checked={editingUser.isNamePrivate} 
+                        onChange={e => setEditingUser({ ...editingUser, isNamePrivate: e.target.checked })} 
+                      />
+                      Keep Name Private
+                    </label>
+                    <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "0.85rem", cursor: "pointer", color: "var(--text-color)" }}>
+                      <input 
+                        type="checkbox" 
+                        checked={editingUser.isEmailPrivate} 
+                        onChange={e => setEditingUser({ ...editingUser, isEmailPrivate: e.target.checked })} 
+                      />
+                      Keep Email Private
+                    </label>
+                    <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "0.85rem", cursor: "pointer", color: "var(--text-color)" }}>
+                      <input 
+                        type="checkbox" 
+                        checked={editingUser.isPhonePrivate} 
+                        onChange={e => setEditingUser({ ...editingUser, isPhonePrivate: e.target.checked })} 
+                      />
+                      Keep Phone Number Private
+                    </label>
+                  </div>
+                </>
               )}
               <div className="form-group">
                 <label>Data Accessibility</label>
                 <select className="form-control" value={editingUser.accessibility} onChange={e => setEditingUser({ ...editingUser, accessibility: e.target.value })}>
-                  <option value="generic">Generic (Default)</option>
-                  <option value="premium">Premium</option>
                   <option value="sensitive">Sensitive</option>
+                  <option value="premium">Premium</option>
+                  <option value="confidential">Confidential</option>
                 </select>
               </div>
               <div className="form-group">
@@ -1219,6 +1564,118 @@ function AdminDashboard() {
                 <button type="submit" className="btn-primary">Save Changes</button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Vendor Details Modal Overlay */}
+      {viewingVendorDetails && (
+        <div className="modal-overlay" style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.5)", display: "flex", justifyContent: "center", alignItems: "center", zIndex: 1000, overflowY: "auto", padding: "20px 0" }}>
+          <div className="card" style={{ width: "90%", maxWidth: "550px", padding: "30px", animation: "modalEnter 0.3s ease", backgroundColor: "#ffffff", maxHeight: "90vh", overflowY: "auto" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid var(--card-border)", paddingBottom: "12px", marginBottom: "20px" }}>
+              <h3 className="font-serif" style={{ fontSize: "1.4rem", margin: 0, color: "var(--accent-color)" }}>Vendor Details</h3>
+              <button onClick={() => setViewingVendorDetails(null)} style={{ border: "none", background: "none", cursor: "pointer", color: "var(--text-secondary)" }}>
+                <X size={20} />
+              </button>
+            </div>
+            
+            <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+              {/* Profile Card */}
+              <div style={{ backgroundColor: "#faf8f5", padding: "20px", borderRadius: "10px", border: "1px solid var(--card-border)" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "8px" }}>
+                  <h4 className="font-serif" style={{ fontSize: "1.3rem", margin: 0, fontWeight: "700" }}>{viewingVendorDetails.name}</h4>
+                  <span className="badge" style={{ backgroundColor: "rgba(211, 107, 57, 0.1)", color: "var(--accent-color)" }}>{viewingVendorDetails.category}</span>
+                </div>
+                <p style={{ color: "var(--text-secondary)", fontSize: "0.95rem", margin: "0 0 16px 0" }}>{viewingVendorDetails.scope || "No scope specified"}</p>
+                
+                <div style={{ display: "flex", flexDirection: "column", gap: "10px", fontSize: "0.9rem" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                    <Phone size={14} style={{ color: "var(--accent-color)" }} />
+                    <span>{viewingVendorDetails.phone}</span>
+                    {viewingVendorDetails.is_phone_private && <span className="badge badge-restricted" style={{ fontSize: "0.7rem", padding: "1px 5px" }}>Private</span>}
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                    <Mail size={14} style={{ color: "var(--accent-color)" }} />
+                    <span>{viewingVendorDetails.email}</span>
+                    {viewingVendorDetails.is_email_private && <span className="badge badge-restricted" style={{ fontSize: "0.7rem", padding: "1px 5px" }}>Private</span>}
+                  </div>
+                </div>
+              </div>
+
+              {/* Privacy Settings Details */}
+              <div>
+                <h4 className="font-serif" style={{ fontSize: "1.1rem", marginBottom: "10px", color: "var(--secondary-color)" }}>Privacy Configurations</h4>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "10px", textAlign: "center" }}>
+                  <div style={{ padding: "10px", border: "1px solid var(--card-border)", borderRadius: "8px", backgroundColor: viewingVendorDetails.is_name_private ? "rgba(192, 88, 80, 0.05)" : "rgba(124, 163, 124, 0.05)" }}>
+                    <span style={{ fontSize: "0.75rem", display: "block", color: "var(--text-secondary)" }}>Name Privacy</span>
+                    <strong style={{ fontSize: "0.85rem", color: viewingVendorDetails.is_name_private ? "var(--destructive)" : "#4a704a" }}>
+                      {viewingVendorDetails.is_name_private ? "Private" : "Public"}
+                    </strong>
+                  </div>
+                  <div style={{ padding: "10px", border: "1px solid var(--card-border)", borderRadius: "8px", backgroundColor: viewingVendorDetails.is_email_private ? "rgba(192, 88, 80, 0.05)" : "rgba(124, 163, 124, 0.05)" }}>
+                    <span style={{ fontSize: "0.75rem", display: "block", color: "var(--text-secondary)" }}>Email Privacy</span>
+                    <strong style={{ fontSize: "0.85rem", color: viewingVendorDetails.is_email_private ? "var(--destructive)" : "#4a704a" }}>
+                      {viewingVendorDetails.is_email_private ? "Private" : "Public"}
+                    </strong>
+                  </div>
+                  <div style={{ padding: "10px", border: "1px solid var(--card-border)", borderRadius: "8px", backgroundColor: viewingVendorDetails.is_phone_private ? "rgba(192, 88, 80, 0.05)" : "rgba(124, 163, 124, 0.05)" }}>
+                    <span style={{ fontSize: "0.75rem", display: "block", color: "var(--text-secondary)" }}>Phone Privacy</span>
+                    <strong style={{ fontSize: "0.85rem", color: viewingVendorDetails.is_phone_private ? "var(--destructive)" : "#4a704a" }}>
+                      {viewingVendorDetails.is_phone_private ? "Private" : "Public"}
+                    </strong>
+                  </div>
+                </div>
+              </div>
+
+              {/* User Interactions / Request History */}
+              <div>
+                <h4 className="font-serif" style={{ fontSize: "1.1rem", marginBottom: "10px", color: "var(--secondary-color)" }}>User Contact History</h4>
+                {(() => {
+                  const vendorId = viewingVendorDetails.id || viewingVendorDetails._id;
+                  const relevantRequests = [
+                    ...vendorRequests.filter(r => r.vendor_id === vendorId),
+                    ...pastVendorRequests.filter(r => r.vendor_id === vendorId)
+                  ];
+                  
+                  if (relevantRequests.length === 0) {
+                    return <p style={{ color: "var(--text-secondary)", fontSize: "0.9rem", margin: 0, fontStyle: "italic" }}>No contact requests have been made for this vendor.</p>;
+                  }
+
+                  return (
+                    <div style={{ border: "1px solid var(--card-border)", borderRadius: "8px", overflow: "hidden", fontSize: "0.85rem" }}>
+                      <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                        <thead style={{ backgroundColor: "#faf8f5" }}>
+                          <tr>
+                            <th style={{ padding: "8px 12px", textAlign: "left", borderBottom: "1px solid var(--card-border)" }}>User Name</th>
+                            <th style={{ padding: "8px 12px", textAlign: "left", borderBottom: "1px solid var(--card-border)" }}>Status</th>
+                            <th style={{ padding: "8px 12px", textAlign: "left", borderBottom: "1px solid var(--card-border)" }}>Outcome</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {relevantRequests.map(req => (
+                            <tr key={req.id}>
+                              <td style={{ padding: "8px 12px", borderBottom: "1px solid var(--card-border)" }}>{req.user_name}</td>
+                              <td style={{ padding: "8px 12px", borderBottom: "1px solid var(--card-border)" }}>
+                                <span className={`badge ${req.status === 'approved' ? 'badge-verified' : req.status === 'pending' ? 'badge-pending' : 'badge-restricted'}`}>
+                                  {req.status}
+                                </span>
+                              </td>
+                              <td style={{ padding: "8px 12px", borderBottom: "1px solid var(--card-border)" }}>
+                                {req.outcome === 'successful' ? "Secured" : req.outcome === 'unsuccessful' ? "Failed" : "N/A"}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  );
+                })()}
+              </div>
+            </div>
+            
+            <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "24px", borderTop: "1px solid var(--card-border)", paddingTop: "16px" }}>
+              <button className="btn-secondary" style={{ padding: "8px 20px" }} onClick={() => setViewingVendorDetails(null)}>Close</button>
+            </div>
           </div>
         </div>
       )}
@@ -1245,6 +1702,18 @@ function AdminDashboard() {
           .sidebar:hover .sidebar-label {
             opacity: 1;
             max-width: 220px;
+          }
+          .main-content-panel {
+            margin-left: 72px !important;
+            width: calc(100% - 72px) !important;
+            transition: margin-left 0.25s cubic-bezier(0.4, 0, 0.2, 1), width 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+          }
+          .sidebar:hover ~ .main-content-panel {
+            margin-left: 280px !important;
+            width: calc(100% - 280px) !important;
+          }
+          .sidebar-scrollable-content::-webkit-scrollbar {
+            display: none;
           }
         }
 

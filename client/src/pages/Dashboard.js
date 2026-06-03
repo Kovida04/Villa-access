@@ -2,12 +2,13 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { 
   getVilla, requestAccess, getAnnouncements, getMyVendorContacts, 
-  updateVendorOutcome, getVendorsList, requestVendorContact 
+  updateVendorOutcome, getVendorsList, requestVendorContact,
+  createAnnouncement, deleteAnnouncement
 } from "../services/api";
 import { 
   Sparkles, Phone, Mail, CheckCircle2, XCircle, Info, ShieldAlert, 
   Clock, ArrowRight, Menu, X, LogOut, Home, Map, BookOpen, Users, 
-  Shield, Search, ChevronDown, ChevronUp, Lock, Calendar, LayoutDashboard, Download
+  Shield, Search, ChevronDown, ChevronUp, Lock, Calendar, LayoutDashboard, Download, ChevronLeft, ChevronRight
 } from "lucide-react";
 
 // Local FAQ list
@@ -83,10 +84,12 @@ function Dashboard() {
   const [announcements, setAnnouncements] = useState([]);
   const [myContacts, setMyContacts] = useState([]);
   const [vendors, setVendors] = useState([]);
-  const [requestSent, setRequestSent] = useState(false);
+  const [sensitiveRequestSent, setSensitiveRequestSent] = useState(false);
+  const [confidentialRequestSent, setConfidentialRequestSent] = useState(false);
   const [activeTab, setActiveTab] = useState("welcome");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
   // Sub-tabs for Villa Info component inside tab
   const [villaActiveTab, setVillaActiveTab] = useState("overview");
@@ -97,6 +100,10 @@ function Dashboard() {
 
   // Vendor category filter
   const [categoryFilter, setCategoryFilter] = useState("All");
+
+  // Announcements Posting Form state (for family members)
+  const [newTitle, setNewTitle] = useState("");
+  const [newContent, setNewContent] = useState("");
 
   const navigate = useNavigate();
   const userId = localStorage.getItem("userId");
@@ -141,14 +148,18 @@ function Dashboard() {
     }
   };
 
-  const handleRequestAccess = async () => {
+  const handleRequestAccess = async (type = "sensitive") => {
     try {
-      await requestAccess({ userId }, userId);
-      setRequestSent(true);
-      alert("Access request sent successfully! Awaiting owner review.");
+      await requestAccess({ userId, type }, userId);
+      if (type === "sensitive") {
+        setSensitiveRequestSent(true);
+      } else {
+        setConfidentialRequestSent(true);
+      }
+      alert(`${type.charAt(0).toUpperCase() + type.slice(1)} access request sent successfully! Awaiting owner review.`);
       fetchData();
     } catch (err) {
-      alert("Error sending access request");
+      alert("Error sending access request: " + (err.response?.data?.error || err.message));
     }
   };
 
@@ -189,6 +200,30 @@ function Dashboard() {
     return myContacts.find((c) => c.vendor_id === vendorId);
   };
 
+  const handlePostAnnouncement = async (e) => {
+    e.preventDefault();
+    if (!newTitle.trim() || !newContent.trim()) return;
+    try {
+      await createAnnouncement({ title: newTitle, content: newContent });
+      setNewTitle("");
+      setNewContent("");
+      fetchAnnouncements();
+      alert("Announcement posted successfully!");
+    } catch (err) {
+      alert("Error posting announcement");
+    }
+  };
+
+  const handleDeleteAnnouncement = async (id) => {
+    if (!window.confirm("Are you sure you want to delete this announcement?")) return;
+    try {
+      await deleteAnnouncement(id);
+      fetchAnnouncements();
+    } catch (err) {
+      alert("Error deleting announcement");
+    }
+  };
+
   const handleLogout = () => {
     localStorage.removeItem("userId");
     localStorage.removeItem("role");
@@ -211,10 +246,11 @@ function Dashboard() {
   const generic = data.generic;
   const premium = data.premium;
   const sensitive = data.sensitive;
+  const confidential = data.confidential;
 
   const hasPremiumAccess = !!premium;
   const hasSensitiveAccess = !!sensitive;
-  const hasConfidentialAccess = role === "admin" || role === "family";
+  const hasConfidentialAccess = !!confidential;
 
   // Categories list for vendors
   const categories = ["All", ...new Set(vendors.map((v) => v.category))];
@@ -462,18 +498,63 @@ function Dashboard() {
               </p>
             </div>
 
+            {/* Family/Admin Post Announcement Form */}
+            {(role === "family" || role === "admin") && (
+              <div className="card" style={{ padding: "24px", borderLeft: "4px solid var(--accent-color)" }}>
+                <h3 className="font-serif" style={{ fontSize: "1.3rem", marginBottom: "16px" }}>Post a New Announcement</h3>
+                <form onSubmit={handlePostAnnouncement}>
+                  <div className="form-group" style={{ marginBottom: "12px" }}>
+                    <label style={{ fontSize: "0.85rem", fontWeight: "600", marginBottom: "4px", display: "block" }}>Title</label>
+                    <input 
+                      type="text" 
+                      className="form-control" 
+                      placeholder="Title of notice..." 
+                      value={newTitle} 
+                      onChange={e => setNewTitle(e.target.value)} 
+                      required 
+                    />
+                  </div>
+                  <div className="form-group" style={{ marginBottom: "16px" }}>
+                    <label style={{ fontSize: "0.85rem", fontWeight: "600", marginBottom: "4px", display: "block" }}>Content</label>
+                    <textarea 
+                      className="form-control" 
+                      placeholder="Announcement details..." 
+                      value={newContent} 
+                      onChange={e => setNewContent(e.target.value)} 
+                      required 
+                      style={{ height: "80px", resize: "vertical" }} 
+                    />
+                  </div>
+                  <button type="submit" className="btn-primary" style={{ fontSize: "0.85rem", padding: "8px 16px" }}>
+                    Post Announcement
+                  </button>
+                </form>
+              </div>
+            )}
+
             {/* Announcements */}
             {announcements.length > 0 ? (
               <div>
                 <h3 className="font-serif" style={{ fontSize: "1.4rem", marginBottom: "16px", color: "var(--accent-color)" }}>Latest Notices</h3>
                 <div style={{ display: "grid", gap: "16px" }}>
                   {announcements.map((a) => (
-                    <div key={a._id} className="card" style={{ borderLeft: "4px solid var(--accent-color)", padding: "16px 20px" }}>
-                      <h4 className="font-serif" style={{ fontSize: "1.2rem", marginBottom: "2px" }}>{a.title}</h4>
-                      <span style={{ fontSize: "0.8rem", color: "var(--text-secondary)", display: "block", marginBottom: "8px" }}>
-                        {new Date(a.createdAt).toLocaleString()}
-                      </span>
-                      <p style={{ margin: 0, fontSize: "0.95rem", lineHeight: "1.5" }}>{a.content}</p>
+                    <div key={a._id} className="card" style={{ borderLeft: "4px solid var(--accent-color)", padding: "16px 20px", display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                      <div style={{ flex: 1 }}>
+                        <h4 className="font-serif" style={{ fontSize: "1.2rem", marginBottom: "2px" }}>{a.title}</h4>
+                        <span style={{ fontSize: "0.8rem", color: "var(--text-secondary)", display: "block", marginBottom: "8px" }}>
+                          {new Date(a.createdAt).toLocaleString()}
+                        </span>
+                        <p style={{ margin: 0, fontSize: "0.95rem", lineHeight: "1.5" }}>{a.content}</p>
+                      </div>
+                      {(role === "family" || role === "admin") && (
+                        <button 
+                          className="btn-secondary" 
+                          onClick={() => handleDeleteAnnouncement(a._id)}
+                          style={{ color: "var(--destructive)", padding: "4px 8px", fontSize: "0.75rem", marginLeft: "12px", display: "flex", alignItems: "center", gap: "4px" }}
+                        >
+                          <XCircle size={12} /> Delete
+                        </button>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -539,35 +620,94 @@ function Dashboard() {
 
             {/* Access & Security Request Status */}
             <div>
-              <h3 className="font-serif" style={{ fontSize: "1.4rem", marginBottom: "16px" }}>Security Approvals</h3>
-              {sensitive ? (
-                <div className="card" style={{ borderLeft: "4px solid var(--secondary-color)", padding: "20px" }}>
-                  <h4 className="font-serif" style={{ fontSize: "1.2rem", color: "var(--secondary-color)", margin: "0 0 6px 0", display: "flex", alignItems: "center", gap: "6px" }}>
-                    <CheckCircle2 size={16} /> Sensitive Access Granted
-                  </h4>
-                  <p style={{ color: "var(--text-secondary)", fontSize: "0.9rem", margin: 0 }}>
-                    You have complete clearance to view restricted floor dimensions, blueprints, and tech cost sheets.
-                  </p>
-                </div>
-              ) : (
-                <div className="card" style={{ borderLeft: "4px solid var(--destructive)", padding: "20px" }}>
-                  <h4 className="font-serif" style={{ fontSize: "1.2rem", color: "var(--destructive)", margin: "0 0 6px 0", display: "flex", alignItems: "center", gap: "6px" }}>
-                    <ShieldAlert size={16} /> Sensitive Blueprints Restricted
-                  </h4>
-                  <p style={{ color: "var(--text-secondary)", fontSize: "0.9rem", marginBottom: "16px" }}>
-                     블루프린트, structural costings, and layout calculations require direct owner verification.
-                  </p>
-                  {requestSent || data.isApproved === 'pending' ? (
-                    <span className="badge badge-pending">
-                      <Clock size={14} style={{ marginRight: "4px" }} /> Request Pending Owner Approval
-                    </span>
-                  ) : (
-                    <button className="btn-primary" style={{ padding: "8px 16px", fontSize: "0.85rem" }} onClick={handleRequestAccess}>
-                      Send Sensitive Access Request
-                    </button>
-                  )}
-                </div>
-              )}
+              <h3 className="font-serif" style={{ fontSize: "1.4rem", marginBottom: "16px", color: "var(--secondary-color)" }}>Security Approvals</h3>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "20px" }}>
+                {/* Sensitive Access Control */}
+                {hasSensitiveAccess ? (
+                  <div className="card" style={{ borderLeft: "4px solid var(--secondary-color)", padding: "20px", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+                    <div>
+                      <h4 className="font-serif" style={{ fontSize: "1.2rem", color: "var(--secondary-color)", margin: "0 0 6px 0", display: "flex", alignItems: "center", gap: "6px" }}>
+                        <CheckCircle2 size={16} /> Sensitive Access Granted
+                      </h4>
+                      <p style={{ color: "var(--text-secondary)", fontSize: "0.9rem", margin: 0 }}>
+                        You have complete clearance to view restricted floor dimensions, blueprints, and tech cost sheets.
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="card" style={{ borderLeft: "4px solid var(--destructive)", padding: "20px", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+                    <div>
+                      <h4 className="font-serif" style={{ fontSize: "1.2rem", color: "var(--destructive)", margin: "0 0 6px 0", display: "flex", alignItems: "center", gap: "6px" }}>
+                        <ShieldAlert size={16} /> Sensitive Blueprints Restricted
+                      </h4>
+                      <p style={{ color: "var(--text-secondary)", fontSize: "0.9rem", marginBottom: "16px" }}>
+                        Detailed blueprints, structural costings, and layout calculations require owner verification.
+                      </p>
+                    </div>
+                    <div>
+                      {sensitiveRequestSent || data.sensitiveStatus === 'pending' ? (
+                        <span className="badge badge-pending" style={{ display: "inline-flex", alignItems: "center" }}>
+                          <Clock size={14} style={{ marginRight: "4px" }} /> Request Pending Owner Approval
+                        </span>
+                      ) : data.sensitiveStatus === 'rejected' ? (
+                        <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                          <span className="badge badge-restricted" style={{ alignSelf: "flex-start" }}>Access Denied</span>
+                          <button className="btn-primary" style={{ padding: "8px 16px", fontSize: "0.85rem", width: "fit-content" }} onClick={() => handleRequestAccess('sensitive')}>
+                            Re-request Sensitive Access
+                          </button>
+                        </div>
+                      ) : (
+                        <button className="btn-primary" style={{ padding: "8px 16px", fontSize: "0.85rem" }} onClick={() => handleRequestAccess('sensitive')}>
+                          Send Sensitive Access Request
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* Confidential Access Control */}
+                {hasConfidentialAccess ? (
+                  <div className="card" style={{ borderLeft: "4px solid var(--secondary-color)", padding: "20px", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+                    <div>
+                      <h4 className="font-serif" style={{ fontSize: "1.2rem", color: "var(--secondary-color)", margin: "0 0 6px 0", display: "flex", alignItems: "center", gap: "6px" }}>
+                        <CheckCircle2 size={16} /> Confidential Access Granted
+                      </h4>
+                      <p style={{ color: "var(--text-secondary)", fontSize: "0.9rem", margin: 0 }}>
+                        You have complete clearance to view emergency bypass controls, safe locker locations, and download secure CAD files.
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="card" style={{ borderLeft: "4px solid var(--destructive)", padding: "20px", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+                    <div>
+                      <h4 className="font-serif" style={{ fontSize: "1.2rem", color: "var(--destructive)", margin: "0 0 6px 0", display: "flex", alignItems: "center", gap: "6px" }}>
+                        <ShieldAlert size={16} /> Confidential Systems Restricted
+                      </h4>
+                      <p style={{ color: "var(--text-secondary)", fontSize: "0.9rem", marginBottom: "16px" }}>
+                        Emergency system codes, locker spots, and secure CAD blueprints require administrative clearance.
+                      </p>
+                    </div>
+                    <div>
+                      {confidentialRequestSent || data.confidentialStatus === 'pending' ? (
+                        <span className="badge badge-pending" style={{ display: "inline-flex", alignItems: "center" }}>
+                          <Clock size={14} style={{ marginRight: "4px" }} /> Request Pending Admin Approval
+                        </span>
+                      ) : data.confidentialStatus === 'rejected' ? (
+                        <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                          <span className="badge badge-restricted" style={{ alignSelf: "flex-start" }}>Access Denied</span>
+                          <button className="btn-primary" style={{ padding: "8px 16px", fontSize: "0.85rem", width: "fit-content" }} onClick={() => handleRequestAccess('confidential')}>
+                            Re-request Confidential Access
+                          </button>
+                        </div>
+                      ) : (
+                        <button className="btn-primary" style={{ padding: "8px 16px", fontSize: "0.85rem" }} onClick={() => handleRequestAccess('confidential')}>
+                          Send Confidential Access Request
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
 
           </div>
@@ -616,9 +756,68 @@ function Dashboard() {
                       </div>
                     </div>
                   </div>
-                  <div className="quote-box" style={{ margin: 0, justifyContent: "center" }}>
-                    <p className="quote-text">"Creating a sanctuary that feels deeply rooted in nature, warm, and elegant."</p>
-                    <p className="quote-author">— The Hosts</p>
+                  <div className="quote-box" style={{ margin: 0, overflow: "hidden", position: "relative", padding: 0, height: "100%", display: "flex", flexDirection: "column" }}>
+                    {generic?.images && generic.images.length > 0 ? (
+                      <div style={{ position: "relative", width: "100%", height: "100%" }}>
+                        <img 
+                          src={generic.images[currentImageIndex]} 
+                          alt={`Villa View ${currentImageIndex + 1}`} 
+                          style={{ width: "100%", height: "100%", minHeight: "220px", objectFit: "cover", display: "block" }} 
+                        />
+                        {generic.images.length > 1 && (
+                          <>
+                            {/* Left Arrow */}
+                            <button 
+                              type="button"
+                              onClick={() => setCurrentImageIndex((prev) => (prev === 0 ? generic.images.length - 1 : prev - 1))}
+                              style={{
+                                position: "absolute", top: "50%", left: "10px", transform: "translateY(-50%)",
+                                backgroundColor: "rgba(255,255,255,0.7)", border: "none", borderRadius: "50%",
+                                width: "32px", height: "32px", display: "flex", alignItems: "center", justifyContent: "center",
+                                cursor: "pointer", boxShadow: "0 2px 8px rgba(0,0,0,0.15)", transition: "all 0.2s",
+                                color: "#333", zIndex: 10
+                              }}
+                            >
+                              <ChevronLeft size={18} />
+                            </button>
+                            {/* Right Arrow */}
+                            <button 
+                              type="button"
+                              onClick={() => setCurrentImageIndex((prev) => (prev === generic.images.length - 1 ? 0 : prev + 1))}
+                              style={{
+                                position: "absolute", top: "50%", right: "10px", transform: "translateY(-50%)",
+                                backgroundColor: "rgba(255,255,255,0.7)", border: "none", borderRadius: "50%",
+                                width: "32px", height: "32px", display: "flex", alignItems: "center", justifyContent: "center",
+                                cursor: "pointer", boxShadow: "0 2px 8px rgba(0,0,0,0.15)", transition: "all 0.2s",
+                                color: "#333", zIndex: 10
+                              }}
+                            >
+                              <ChevronRight size={18} />
+                            </button>
+                            {/* Dots */}
+                            <div style={{ position: "absolute", bottom: "12px", left: "50%", transform: "translateX(-50%)", display: "flex", gap: "6px", zIndex: 10 }}>
+                              {generic.images.map((_, idx) => (
+                                <button
+                                  key={idx}
+                                  type="button"
+                                  onClick={() => setCurrentImageIndex(idx)}
+                                  style={{
+                                    width: "8px", height: "8px", borderRadius: "50%", border: "none",
+                                    backgroundColor: idx === currentImageIndex ? "var(--accent-color)" : "rgba(255,255,255,0.5)",
+                                    cursor: "pointer", transition: "background-color 0.2s"
+                                  }}
+                                />
+                              ))}
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    ) : (
+                      <div style={{ padding: "30px", textAlign: "center" }}>
+                        <p className="quote-text">"Creating a sanctuary that feels deeply rooted in nature, warm, and elegant."</p>
+                        <p className="quote-author">— The Hosts</p>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
@@ -629,23 +828,34 @@ function Dashboard() {
                   {hasPremiumAccess ? (
                     <div className="card">
                       <h3 className="font-serif" style={{ fontSize: "1.4rem", marginBottom: "20px", color: "var(--accent-color)" }}>Interior Accents</h3>
-                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "16px" }}>
-                        <div style={{ padding: "12px", border: "1px solid var(--card-border)", borderRadius: "8px" }}>
-                          <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Paint & Shades</span>
-                          <p style={{ fontWeight: "600", margin: "4px 0 0 0" }}>{premium?.paintBrand || "Asian Paints 'Antique Ivory'"}</p>
+                      <div style={{ display: "grid", gridTemplateColumns: (premium?.images && premium.images.length > 0) || premium?.image ? "1fr 1fr" : "1fr", gap: "24px" }}>
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "16px" }}>
+                          <div style={{ padding: "12px", border: "1px solid var(--card-border)", borderRadius: "8px" }}>
+                            <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Paint & Shades</span>
+                            <p style={{ fontWeight: "600", margin: "4px 0 0 0" }}>{premium?.paintBrand || "Asian Paints 'Antique Ivory'"}</p>
+                          </div>
+                          <div style={{ padding: "12px", border: "1px solid var(--card-border)", borderRadius: "8px" }}>
+                            <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Flooring Specs</span>
+                            <p style={{ fontWeight: "600", margin: "4px 0 0 0" }}>{premium?.flooring || "Italian Marble / Terracotta"}</p>
+                          </div>
+                          <div style={{ padding: "12px", border: "1px solid var(--card-border)", borderRadius: "8px" }}>
+                            <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Ceiling Designs</span>
+                            <p style={{ fontWeight: "600", margin: "4px 0 0 0" }}>{premium?.ceilingDesign || "Recessed profile LEDs"}</p>
+                          </div>
+                          <div style={{ padding: "12px", border: "1px solid var(--card-border)", borderRadius: "8px" }}>
+                            <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Planters & Balconies</span>
+                            <p style={{ fontWeight: "600", margin: "4px 0 0 0" }}>{premium?.balconyDesign || "Vertical terrace garden"}</p>
+                          </div>
                         </div>
-                        <div style={{ padding: "12px", border: "1px solid var(--card-border)", borderRadius: "8px" }}>
-                          <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Flooring Specs</span>
-                          <p style={{ fontWeight: "600", margin: "4px 0 0 0" }}>{premium?.flooring || "Italian Marble / Terracotta"}</p>
-                        </div>
-                        <div style={{ padding: "12px", border: "1px solid var(--card-border)", borderRadius: "8px" }}>
-                          <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Ceiling Designs</span>
-                          <p style={{ fontWeight: "600", margin: "4px 0 0 0" }}>{premium?.ceilingDesign || "Recessed profile LEDs"}</p>
-                        </div>
-                        <div style={{ padding: "12px", border: "1px solid var(--card-border)", borderRadius: "8px" }}>
-                          <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Planters & Balconies</span>
-                          <p style={{ fontWeight: "600", margin: "4px 0 0 0" }}>{premium?.balconyDesign || "Vertical terrace garden"}</p>
-                        </div>
+                        {((premium?.images && premium.images.length > 0) || premium?.image) && (
+                          <div style={{ borderRadius: "8px", overflow: "hidden", height: "100%", minHeight: "180px" }}>
+                            <img 
+                              src={premium.images?.[0] || premium.image} 
+                              alt="Premium Interior Accent" 
+                              style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} 
+                            />
+                          </div>
+                        )}
                       </div>
                     </div>
                   ) : (
@@ -664,30 +874,50 @@ function Dashboard() {
                   {hasSensitiveAccess ? (
                     <div className="card">
                       <h3 className="font-serif" style={{ fontSize: "1.4rem", marginBottom: "20px", color: "var(--text-color)" }}>Technical & Financial Blueprints</h3>
-                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "16px" }}>
-                        <div style={{ padding: "12px", border: "1px solid var(--card-border)", borderRadius: "8px" }}>
-                          <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Exact Costing</span>
-                          <p style={{ fontWeight: "600", margin: "4px 0 0 0" }}>{sensitive?.interiorCost || "₹1.2 Cr"}</p>
+                      <div style={{ display: "grid", gridTemplateColumns: (sensitive?.images && sensitive.images.length > 0) || sensitive?.image ? "1fr 1fr" : "1fr", gap: "24px" }}>
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "16px" }}>
+                          <div style={{ padding: "12px", border: "1px solid var(--card-border)", borderRadius: "8px" }}>
+                            <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Exact Costing</span>
+                            <p style={{ fontWeight: "600", margin: "4px 0 0 0" }}>{sensitive?.interiorCost || "₹1.2 Cr"}</p>
+                          </div>
+                          <div style={{ padding: "12px", border: "1px solid var(--card-border)", borderRadius: "8px" }}>
+                            <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Owner Contact</span>
+                            <p style={{ fontWeight: "600", margin: "4px 0 0 0" }}>{sensitive?.ownerContact || "John Doe"}</p>
+                          </div>
+                          <div style={{ padding: "12px", border: "1px solid var(--card-border)", borderRadius: "8px" }}>
+                            <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>HVAC & storage</span>
+                            <p style={{ fontWeight: "600", margin: "4px 0 0 0" }}>{sensitive?.privateStorage || "Basement AC units"}</p>
+                          </div>
+                          <div style={{ padding: "12px", border: "1px solid var(--card-border)", borderRadius: "8px" }}>
+                            <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Contractor details</span>
+                            <p style={{ fontWeight: "600", margin: "4px 0 0 0" }}>{sensitive?.vendorDetails || "ABC / XYZ builders"}</p>
+                          </div>
                         </div>
-                        <div style={{ padding: "12px", border: "1px solid var(--card-border)", borderRadius: "8px" }}>
-                          <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Owner Contact</span>
-                          <p style={{ fontWeight: "600", margin: "4px 0 0 0" }}>{sensitive?.ownerContact || "John Doe"}</p>
-                        </div>
-                        <div style={{ padding: "12px", border: "1px solid var(--card-border)", borderRadius: "8px" }}>
-                          <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>HVAC & storage</span>
-                          <p style={{ fontWeight: "600", margin: "4px 0 0 0" }}>{sensitive?.privateStorage || "Basement AC units"}</p>
-                        </div>
-                        <div style={{ padding: "12px", border: "1px solid var(--card-border)", borderRadius: "8px" }}>
-                          <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Contractor details</span>
-                          <p style={{ fontWeight: "600", margin: "4px 0 0 0" }}>{sensitive?.vendorDetails || "ABC / XYZ builders"}</p>
-                        </div>
+                        {((sensitive?.images && sensitive.images.length > 0) || sensitive?.image) && (
+                          <div style={{ borderRadius: "8px", overflow: "hidden", height: "100%", minHeight: "180px" }}>
+                            <img 
+                              src={sensitive.images?.[0] || sensitive.image} 
+                              alt="Sensitive Technical Blueprint" 
+                              style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} 
+                            />
+                          </div>
+                        )}
                       </div>
                     </div>
                   ) : (
                     <div className="restricted-placeholder">
                       <Lock size={24} style={{ color: "var(--destructive)", marginBottom: "8px" }} />
                       <h3>Access Request Needed</h3>
-                      <p style={{ fontSize: "0.9rem" }}>Blueprints are locked. Please submit a request from My Dashboard tab.</p>
+                      <p style={{ fontSize: "0.9rem", marginBottom: "16px" }}>Detailed architectural blueprints require host verification.</p>
+                      {sensitiveRequestSent || data?.sensitiveStatus === 'pending' ? (
+                        <span className="badge badge-pending" style={{ display: "inline-flex", alignItems: "center" }}>
+                          <Clock size={14} style={{ marginRight: "4px" }} /> Request Pending Owner Approval
+                        </span>
+                      ) : (
+                        <button className="btn-primary" onClick={() => handleRequestAccess('sensitive')}>
+                          Send Sensitive Access Request
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>
@@ -699,25 +929,47 @@ function Dashboard() {
                   {hasConfidentialAccess ? (
                     <div className="card" style={{ borderColor: "var(--destructive)" }}>
                       <h3 className="font-serif" style={{ fontSize: "1.4rem", color: "var(--destructive)", marginBottom: "20px" }}>Emergency Systems Control</h3>
-                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "16px", marginBottom: "20px" }}>
-                        <div style={{ padding: "12px", border: "1px solid var(--card-border)", borderRadius: "8px" }}>
-                          <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Safe Locker location</span>
-                          <p style={{ fontWeight: "600", margin: "4px 0 0 0" }}>Behind wardrobe panel</p>
+                      <div style={{ display: "grid", gridTemplateColumns: (confidential?.images && confidential.images.length > 0) || confidential?.image ? "1fr 1fr" : "1fr", gap: "24px" }}>
+                        <div>
+                          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "16px", marginBottom: "20px" }}>
+                            <div style={{ padding: "12px", border: "1px solid var(--card-border)", borderRadius: "8px" }}>
+                              <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Safe Locker location</span>
+                              <p style={{ fontWeight: "600", margin: "4px 0 0 0" }}>{confidential?.safeLocker || "Behind wardrobe panel"}</p>
+                            </div>
+                            <div style={{ padding: "12px", border: "1px solid var(--card-border)", borderRadius: "8px" }}>
+                              <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Emergency Bypass</span>
+                              <p style={{ fontWeight: "600", margin: "4px 0 0 0" }}>{confidential?.emergencyBypass || "Pantry closet (Code: 4892#)"}</p>
+                            </div>
+                          </div>
+                          <button className="btn-primary" style={{ backgroundColor: "var(--destructive)", borderColor: "var(--destructive)" }} onClick={() => alert("Downloading secure plans...")}>
+                            <Download size={14} /> Download Secure CAD blueprints
+                          </button>
                         </div>
-                        <div style={{ padding: "12px", border: "1px solid var(--card-border)", borderRadius: "8px" }}>
-                          <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Emergency Bypass</span>
-                          <p style={{ fontWeight: "600", margin: "4px 0 0 0" }}>Pantry closet (Code: 4892#)</p>
-                        </div>
+                        {((confidential?.images && confidential.images.length > 0) || confidential?.image) && (
+                          <div style={{ borderRadius: "8px", overflow: "hidden", height: "100%", minHeight: "180px" }}>
+                            <img 
+                              src={confidential.images?.[0] || confidential.image} 
+                              alt="Confidential Security Plan" 
+                              style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} 
+                            />
+                          </div>
+                        )}
                       </div>
-                      <button className="btn-primary" style={{ backgroundColor: "var(--destructive)", borderColor: "var(--destructive)" }} onClick={() => alert("Downloading secure plans...")}>
-                        <Download size={14} /> Download Secure CAD blueprints
-                      </button>
                     </div>
                   ) : (
                     <div className="restricted-placeholder">
                       <ShieldAlert size={24} style={{ color: "var(--destructive)", marginBottom: "8px" }} />
-                      <h3>Host Family Credentials Required</h3>
-                      <p style={{ fontSize: "0.9rem" }}>This tab is reserved strictly for owners and family members.</p>
+                      <h3>Confidential Systems Restricted</h3>
+                      <p style={{ fontSize: "0.9rem", marginBottom: "16px" }}>Emergency codes and bypass settings require host or administrative clearance.</p>
+                      {confidentialRequestSent || data?.confidentialStatus === 'pending' ? (
+                        <span className="badge badge-pending" style={{ display: "inline-flex", alignItems: "center" }}>
+                          <Clock size={14} style={{ marginRight: "4px" }} /> Request Pending Admin Approval
+                        </span>
+                      ) : (
+                        <button className="btn-primary" onClick={() => handleRequestAccess('confidential')}>
+                          Send Confidential Access Request
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>
@@ -919,6 +1171,15 @@ function Dashboard() {
           .sidebar:hover .sidebar-label {
             opacity: 1;
             max-width: 220px;
+          }
+          .main-content-panel {
+            margin-left: 72px !important;
+            width: calc(100% - 72px) !important;
+            transition: margin-left 0.25s cubic-bezier(0.4, 0, 0.2, 1), width 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+          }
+          .sidebar:hover ~ .main-content-panel {
+            margin-left: 280px !important;
+            width: calc(100% - 280px) !important;
           }
         }
 

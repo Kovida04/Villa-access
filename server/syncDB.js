@@ -7,7 +7,10 @@ const syncDB = async () => {
   try {
     // 1. Add created_at to approvals
     await pool.query("ALTER TABLE approvals ADD COLUMN created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;").catch(e => console.log("Column might already exist", e.message));
-    console.log("Approvals table updated.");
+    await pool.query("ALTER TABLE users ADD COLUMN is_name_private BOOLEAN DEFAULT FALSE;").catch(e => console.log("is_name_private column might already exist", e.message));
+    await pool.query("ALTER TABLE users ADD COLUMN is_email_private BOOLEAN DEFAULT FALSE;").catch(e => console.log("is_email_private column might already exist", e.message));
+    await pool.query("ALTER TABLE users ADD COLUMN is_phone_private BOOLEAN DEFAULT FALSE;").catch(e => console.log("is_phone_private column might already exist", e.message));
+    console.log("Approvals table and users privacy columns updated.");
 
     // 2. Sync Neo4j Users
     const users = await pool.query("SELECT * FROM users");

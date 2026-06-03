@@ -3,8 +3,19 @@ const driver = require("../config/neo4j");
 
 const listVendors = async (req, res) => {
   try {
+    const role = req.headers.role;
     const vendors = await getVendors();
-    res.json(vendors);
+    if (role === 'admin') {
+      res.json(vendors);
+    } else {
+      const masked = vendors.map(v => ({
+        ...v,
+        name: v.is_name_private ? "Private User" : v.name,
+        phone: v.is_phone_private ? "Private Phone" : v.phone,
+        email: v.is_email_private ? "Private Email" : v.email
+      }));
+      res.json(masked);
+    }
   } catch (err) { res.status(500).json({ error: err.message }); }
 };
 
@@ -51,7 +62,8 @@ const reviewContactRequest = async (req, res) => {
       await session.run(
         `MATCH (a:User {id: $adminId}), (u:User {id: $userId}), (v:User {id: $vendorId}) 
          MERGE (a)-[:APPROVED_CONTACT]->(u)
-         MERGE (u)-[:CAN_CONTACT]->(v)`,
+         MERGE (u)-[:CAN_CONTACT]->(v)
+         MERGE (u)-[:HAS_CONTACTED]->(v)`,
         { adminId: adminId.toString(), userId: userId.toString(), vendorId: vendorId.toString() }
       );
     }
@@ -65,6 +77,7 @@ const getMyContacts = async (req, res) => {
   try {
     const userId = req.headers.userid;
     const contacts = await getUserApprovedVendors(userId);
+    // Approved contacts should not be masked since the admin approved this user to contact the vendor.
     res.json(contacts);
   } catch (err) { res.status(500).json({ error: err.message }); }
 };

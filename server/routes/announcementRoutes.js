@@ -6,7 +6,7 @@ const checkRole = require("../middleware/roleMiddleware");
 const router = express.Router();
 
 router.get("/", getAnnouncements);
-router.post("/", auth, checkRole("admin"), createAnnouncement);
-router.delete("/:id", auth, checkRole("admin"), deleteAnnouncement);
+router.post("/", auth, checkRole(["admin", "family"]), createAnnouncement);
+router.delete("/:id", auth, checkRole(["admin", "family"]), deleteAnnouncement);
 
 module.exports = router;

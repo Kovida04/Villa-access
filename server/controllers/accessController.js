@@ -4,13 +4,14 @@ const driver = require("../config/neo4j");
 const requestAccess = async (req, res) => {
   try {
     const userId = req.headers.userid;
+    const { type = "sensitive" } = req.body;
     
-    await createRequest(userId, "sensitive");
+    await createRequest(userId, type);
 
     const session = driver.session();
     await session.run(
-      "MERGE (u:User {id:$id})-[:REQUESTED]->(v:Villa)",
-      { id: userId }
+      "MERGE (u:User {id:$id}) MERGE (v:Villa {name: 'Villa'}) MERGE (u)-[:REQUESTED {type: $type}]->(v)",
+      { id: userId.toString(), type }
     );
     await session.close();
 
@@ -43,18 +44,19 @@ const reviewRequest = async (req, res) => {
     const adminId = req.headers.userid;
     const { requestId, userId, status } = req.body;
     
-    await updateRequestStatus(requestId, status);
+    const updated = await updateRequestStatus(requestId, status);
+    const type = updated ? updated.type : "sensitive";
 
     const session = driver.session();
     if (status === "approved") {
       await session.run(
-        "MERGE (admin:User {id:$adminId})-[:APPROVED]->(user:User {id:$userId})",
-        { adminId, userId }
+        "MERGE (admin:User {id:$adminId}) MERGE (user:User {id:$userId}) MERGE (admin)-[:APPROVED {type: $type}]->(user)",
+        { adminId: adminId.toString(), userId: userId.toString(), type }
       );
     } else {
       await session.run(
-        "MERGE (admin:User {id:$adminId})-[:REJECTED]->(user:User {id:$userId})",
-        { adminId, userId }
+        "MERGE (admin:User {id:$adminId}) MERGE (user:User {id:$userId}) MERGE (admin)-[:REJECTED {type: $type}]->(user)",
+        { adminId: adminId.toString(), userId: userId.toString(), type }
       );
     }
     await session.close();

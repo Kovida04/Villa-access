@@ -5,8 +5,8 @@ const pool = require("../config/postgres");
 
 const register = async (req, res) => {
   try {
-    const { name, phone, email, role, password, category, accessibility = 'generic' } = req.body;
-    const user = await createUser(name, phone, email, role, password, category, accessibility);
+    const { name, phone, email, role, password, category, accessibility = 'premium', isNamePrivate = false, isEmailPrivate = false, isPhonePrivate = false } = req.body;
+    const user = await createUser(name, phone, email, role, password, category, accessibility, isNamePrivate, isEmailPrivate, isPhonePrivate);
 
     const session = driver.session();
     
@@ -40,6 +40,14 @@ const register = async (req, res) => {
         { roleName, id: user.id.toString(), name, phone, email, role }
       );
     }
+
+    // Merge Accessibility Relationship
+    await session.run(
+      `MATCH (u:User {id: $id})
+       MERGE (a:Accessibility {name: $accessibility})
+       MERGE (u)-[:HAS_ACCESSIBILITY]->(a)`,
+      { id: user.id.toString(), accessibility }
+    );
     
     await session.close();
     res.json(user);
@@ -104,8 +112,8 @@ const addRole = async (req, res) => {
 
 const adminCreateUser = async (req, res) => {
   try {
-    const { name, phone, email, role, password, category, accessibility = 'generic' } = req.body;
-    const user = await createUser(name, phone, email, role, password, category, accessibility);
+    const { name, phone, email, role, password, category, accessibility = 'premium', isNamePrivate = false, isEmailPrivate = false, isPhonePrivate = false } = req.body;
+    const user = await createUser(name, phone, email, role, password, category, accessibility, isNamePrivate, isEmailPrivate, isPhonePrivate);
 
     const session = driver.session();
     
@@ -139,6 +147,14 @@ const adminCreateUser = async (req, res) => {
         { roleName, id: user.id.toString(), name, phone, email, role }
       );
     }
+
+    // Merge Accessibility Relationship
+    await session.run(
+      `MATCH (u:User {id: $id})
+       MERGE (a:Accessibility {name: $accessibility})
+       MERGE (u)-[:HAS_ACCESSIBILITY]->(a)`,
+      { id: user.id.toString(), accessibility }
+    );
     
     await session.close();
     res.json(user);
@@ -177,8 +193,8 @@ const getUsers = async (req, res) => {
 const editUser = async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, phone, email, role, category, accessibility, password } = req.body;
-    const updatedUser = await updateUser(id, name, phone, email, role, category, accessibility, password);
+    const { name, phone, email, role, category, accessibility, password, isNamePrivate = false, isEmailPrivate = false, isPhonePrivate = false } = req.body;
+    const updatedUser = await updateUser(id, name, phone, email, role, category, accessibility, password, isNamePrivate, isEmailPrivate, isPhonePrivate);
 
     // Sync changes to Neo4j
     const session = driver.session();
@@ -223,6 +239,18 @@ const editUser = async (req, res) => {
         { roleName, id: id.toString() }
       );
     }
+
+    // Clean and recreate Accessibility relationship
+    await session.run(
+      "MATCH (u:User {id: $id})-[rel:HAS_ACCESSIBILITY]->() DELETE rel",
+      { id: id.toString() }
+    );
+    await session.run(
+      `MATCH (u:User {id: $id})
+       MERGE (a:Accessibility {name: $accessibility})
+       MERGE (u)-[:HAS_ACCESSIBILITY]->(a)`,
+      { id: id.toString(), accessibility }
+    );
     
     await session.close();
     res.json(updatedUser);

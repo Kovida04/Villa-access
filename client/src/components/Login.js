@@ -11,7 +11,10 @@ function Login() {
     role: "user", 
     password: "", 
     category: "", 
-    otherCategory: "" 
+    otherCategory: "",
+    isNamePrivate: false,
+    isEmailPrivate: false,
+    isPhonePrivate: false
   });
   const navigate = useNavigate();
   const [categories, setCategories] = useState(["Electrical", "Plumbing", "HVAC", "Interiors", "Security", "Other"]);
@@ -47,7 +50,13 @@ function Login() {
         navigate(res.data.role === "admin" ? "/admin" : "/dashboard");
       } else {
         const finalCategory = formData.category === "Other" ? formData.otherCategory : formData.category;
-        const res = await registerUser({ ...formData, category: formData.role === 'vendor' ? finalCategory : null });
+        const res = await registerUser({ 
+          ...formData, 
+          category: formData.role === 'vendor' ? finalCategory : null,
+          isNamePrivate: formData.role === 'vendor' ? formData.isNamePrivate : false,
+          isEmailPrivate: formData.role === 'vendor' ? formData.isEmailPrivate : false,
+          isPhonePrivate: formData.role === 'vendor' ? formData.isPhonePrivate : false
+        });
         localStorage.setItem("userId", res.data.id);
         localStorage.setItem("role", res.data.role);
         localStorage.setItem("name", res.data.name);
@@ -177,6 +186,36 @@ function Login() {
                 onChange={e => setFormData({ ...formData, otherCategory: e.target.value })} 
                 required 
               />
+            </div>
+          )}
+
+          {!isLogin && formData.role === "vendor" && (
+            <div style={{ margin: "15px 0", display: "flex", flexDirection: "column", gap: "10px", textAlign: "left" }}>
+              <span style={{ fontSize: "0.85rem", fontWeight: "600", color: "var(--text-secondary)" }}>Privacy Settings</span>
+              <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "0.85rem", cursor: "pointer", color: "var(--text-color)" }}>
+                <input 
+                  type="checkbox" 
+                  checked={formData.isNamePrivate} 
+                  onChange={e => setFormData({ ...formData, isNamePrivate: e.target.checked })} 
+                />
+                Keep Name Private
+              </label>
+              <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "0.85rem", cursor: "pointer", color: "var(--text-color)" }}>
+                <input 
+                  type="checkbox" 
+                  checked={formData.isEmailPrivate} 
+                  onChange={e => setFormData({ ...formData, isEmailPrivate: e.target.checked })} 
+                />
+                Keep Email Private
+              </label>
+              <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "0.85rem", cursor: "pointer", color: "var(--text-color)" }}>
+                <input 
+                  type="checkbox" 
+                  checked={formData.isPhonePrivate} 
+                  onChange={e => setFormData({ ...formData, isPhonePrivate: e.target.checked })} 
+                />
+                Keep Phone Number Private
+              </label>
             </div>
           )}
 

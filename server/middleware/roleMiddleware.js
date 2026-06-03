@@ -1,6 +1,7 @@
-const checkRole = (role) => {
+const checkRole = (roles) => {
   return (req, res, next) => {
-    if (req.headers.role !== role) {
+    const roleList = Array.isArray(roles) ? roles : [roles];
+    if (!roleList.includes(req.headers.role)) {
       return res.status(403).send("Forbidden");
     }
     next();

@@ -1,7 +1,7 @@
 const pool = require("../config/postgres");
 
 const getVendors = async () => {
-  const res = await pool.query("SELECT id, name, category FROM users WHERE role = 'vendor'");
+  const res = await pool.query("SELECT id, name, category, phone, email, role, is_name_private, is_email_private, is_phone_private FROM users WHERE role = 'vendor'");
   return res.rows;
 };
 
@@ -54,7 +54,7 @@ const updateVendorRequestOutcome = async (id, outcome) => {
 
 const getUserApprovedVendors = async (userId) => {
   const res = await pool.query(`
-    SELECT r.id as request_id, r.outcome, v.id as vendor_id, v.name, v.category, v.phone, v.email
+    SELECT r.id as request_id, r.outcome, v.id as vendor_id, v.name, v.category, v.phone, v.email, v.is_name_private, v.is_email_private, v.is_phone_private
     FROM vendor_requests r
     JOIN users v ON r.vendor_id = v.id
     WHERE r.user_id = $1 AND r.status = 'approved'

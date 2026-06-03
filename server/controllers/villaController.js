@@ -27,31 +27,39 @@ const getVillaData = async (req, res) => {
         role = userRes.rows[0].role;
         accessibility = userRes.rows[0].accessibility || 'generic';
 
-        if (role === 'admin') {
-          isApproved = true;
-        } else {
-          const approvals = await getUserApprovals(userId);
-          const sensitiveApproval = approvals.find(a => a.type === 'sensitive' && a.status === 'approved');
-          if (sensitiveApproval) {
-            isApproved = true;
-          }
-        }
+        // Retrieve approvals for this user
+        const approvals = await getUserApprovals(userId);
+        const hasSensitiveApproval = approvals.some(a => a.type === 'sensitive' && a.status === 'approved');
+        const hasConfidentialApproval = approvals.some(a => a.type === 'confidential' && a.status === 'approved');
 
+        // Access conditions:
         const hasPremiumAccess = (
           role === 'admin' ||
           role === 'visitors' ||
           role === 'guests' ||
           role === 'relatives' ||
+          role === 'family' ||
           accessibility === 'premium' ||
           accessibility === 'sensitive' ||
-          isApproved
+          accessibility === 'confidential' ||
+          hasSensitiveApproval ||
+          hasConfidentialApproval
         );
 
         const hasSensitiveAccess = (
           role === 'admin' ||
           role === 'relatives' ||
+          role === 'family' ||
           accessibility === 'sensitive' ||
-          isApproved
+          accessibility === 'confidential' ||
+          hasSensitiveApproval
+        );
+
+        const hasConfidentialAccess = (
+          role === 'admin' ||
+          role === 'family' ||
+          accessibility === 'confidential' ||
+          hasConfidentialApproval
         );
 
         if (hasPremiumAccess) {
@@ -61,15 +69,32 @@ const getVillaData = async (req, res) => {
         if (hasSensitiveAccess) {
           sensitive = await Villa.findOne({ type: 'sensitive' });
         }
+
+        if (hasConfidentialAccess) {
+          confidential = await Villa.findOne({ type: 'confidential' });
+        }
+
+        res.json({
+          generic: generic ? generic.data : null,
+          premium: premium ? premium.data : null,
+          sensitive: sensitive ? sensitive.data : null,
+          confidential: confidential ? confidential.data : null,
+          isApproved: hasSensitiveApproval, // legacy compatibility
+          sensitiveStatus: approvals.find(a => a.type === 'sensitive')?.status || null,
+          confidentialStatus: approvals.find(a => a.type === 'confidential')?.status || null,
+          role
+        });
+        return;
       }
     }
 
     res.json({
       generic: generic ? generic.data : null,
-      premium: premium ? premium.data : null,
-      sensitive: sensitive ? sensitive.data : null,
-      isApproved,
-      role
+      premium: null,
+      sensitive: null,
+      confidential: null,
+      isApproved: false,
+      role: null
     });
   } catch (err) {
     res.status(500).json({ error: err.message });
