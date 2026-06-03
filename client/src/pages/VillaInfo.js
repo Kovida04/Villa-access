@@ -319,16 +319,7 @@ function VillaInfo() {
                     </div>
                   </div>
 
-                  <div style={{ borderTop: "1px solid var(--card-border)", paddingTop: "24px", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "16px" }}>
-                    <div>
-                      <h4 style={{ fontWeight: "700", fontSize: "1.1rem", marginBottom: "4px" }}>System Archives</h4>
-                      <p style={{ color: "var(--text-secondary)", fontSize: "0.9rem" }}>Download full CAD plans and security manuals (ZIP, 48MB)</p>
-                    </div>
-                    <button className="btn-primary" style={{ backgroundColor: "var(--destructive)", borderColor: "var(--destructive)" }} onClick={() => alert("Downloading archives...")}>
-                      <Download size={16} />
-                      Download Archive
-                    </button>
-                  </div>
+
                 </div>
               ) : !isLoggedIn ? (
                 <div className="restricted-placeholder">

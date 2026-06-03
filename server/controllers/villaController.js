@@ -16,6 +16,7 @@ const getVillaData = async (req, res) => {
     const generic = await Villa.findOne({ type: 'generic' });
     let premium = null;
     let sensitive = null;
+    let confidential = null;
 
     let role = null;
     let accessibility = 'generic';

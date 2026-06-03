@@ -14,8 +14,12 @@ function Vendors() {
   const isLoggedIn = !!userId;
 
   useEffect(() => {
+    if (!isLoggedIn) {
+      navigate("/login");
+      return;
+    }
     fetchData();
-  }, [userId]);
+  }, [userId, isLoggedIn]);
 
   const fetchData = async () => {
     setLoading(true);

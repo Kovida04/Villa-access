@@ -41,8 +41,11 @@ function Navbar() {
     { href: "/villa", label: "Villa Info", icon: Info },
     { href: "/layout", label: "Layout", icon: Map },
     { href: "/faq", label: "FAQ", icon: BookOpen },
-    { href: "/vendors", label: "Vendors", icon: Users },
   ];
+
+  if (isLoggedIn) {
+    navLinks.push({ href: "/vendors", label: "Vendors", icon: Users });
+  }
 
   if (role === "admin") {
     navLinks.push({ href: "/admin", label: "Admin", icon: Shield });

@@ -8,7 +8,7 @@ import {
 import { 
   Sparkles, Phone, Mail, CheckCircle2, XCircle, Info, ShieldAlert, 
   Clock, ArrowRight, Menu, X, LogOut, Home, Map, BookOpen, Users, 
-  Shield, Search, ChevronDown, ChevronUp, Lock, Calendar, LayoutDashboard, Download, ChevronLeft, ChevronRight
+  Shield, Search, ChevronDown, ChevronUp, Lock, Calendar, LayoutDashboard, Download
 } from "lucide-react";
 
 // Local FAQ list
@@ -89,10 +89,10 @@ function Dashboard() {
   const [activeTab, setActiveTab] = useState("welcome");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
   // Sub-tabs for Villa Info component inside tab
   const [villaActiveTab, setVillaActiveTab] = useState("overview");
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
   // FAQ search state
   const [search, setSearch] = useState("");
@@ -673,7 +673,7 @@ function Dashboard() {
                         <CheckCircle2 size={16} /> Confidential Access Granted
                       </h4>
                       <p style={{ color: "var(--text-secondary)", fontSize: "0.9rem", margin: 0 }}>
-                        You have complete clearance to view emergency bypass controls, safe locker locations, and download secure CAD files.
+                        You have complete clearance to view emergency bypass controls and safe locker locations.
                       </p>
                     </div>
                   </div>
@@ -684,7 +684,7 @@ function Dashboard() {
                         <ShieldAlert size={16} /> Confidential Systems Restricted
                       </h4>
                       <p style={{ color: "var(--text-secondary)", fontSize: "0.9rem", marginBottom: "16px" }}>
-                        Emergency system codes, locker spots, and secure CAD blueprints require administrative clearance.
+                        Emergency system codes and locker spots require administrative clearance.
                       </p>
                     </div>
                     <div>
@@ -756,55 +756,97 @@ function Dashboard() {
                       </div>
                     </div>
                   </div>
-                  <div className="quote-box" style={{ margin: 0, overflow: "hidden", position: "relative", padding: 0, height: "100%", display: "flex", flexDirection: "column" }}>
+                  <div className="quote-box" style={{ margin: 0, justifyContent: "center", overflow: "hidden", position: "relative", padding: 0 }}>
                     {generic?.images && generic.images.length > 0 ? (
-                      <div style={{ position: "relative", width: "100%", height: "100%" }}>
+                      <div style={{ width: "100%", height: "100%", position: "relative" }}>
                         <img 
-                          src={generic.images[currentImageIndex]} 
-                          alt={`Villa View ${currentImageIndex + 1}`} 
-                          style={{ width: "100%", height: "100%", minHeight: "220px", objectFit: "cover", display: "block" }} 
+                          src={generic.images[currentImageIndex] || generic.images[0]} 
+                          alt={`Villa Exterior ${currentImageIndex + 1}`} 
+                          style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} 
                         />
                         {generic.images.length > 1 && (
                           <>
-                            {/* Left Arrow */}
+                            {/* Prev Button */}
                             <button 
                               type="button"
-                              onClick={() => setCurrentImageIndex((prev) => (prev === 0 ? generic.images.length - 1 : prev - 1))}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setCurrentImageIndex((prev) => (prev === 0 ? generic.images.length - 1 : prev - 1));
+                              }}
                               style={{
-                                position: "absolute", top: "50%", left: "10px", transform: "translateY(-50%)",
-                                backgroundColor: "rgba(255,255,255,0.7)", border: "none", borderRadius: "50%",
-                                width: "32px", height: "32px", display: "flex", alignItems: "center", justifyContent: "center",
-                                cursor: "pointer", boxShadow: "0 2px 8px rgba(0,0,0,0.15)", transition: "all 0.2s",
-                                color: "#333", zIndex: 10
+                                position: "absolute",
+                                left: "10px",
+                                top: "50%",
+                                transform: "translateY(-50%)",
+                                background: "rgba(255, 255, 255, 0.7)",
+                                border: "none",
+                                borderRadius: "50%",
+                                width: "32px",
+                                height: "32px",
+                                cursor: "pointer",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                fontWeight: "bold",
+                                color: "var(--text-color)",
+                                transition: "background 0.2s",
+                                zIndex: 5
                               }}
                             >
-                              <ChevronLeft size={18} />
+                              &#10094;
                             </button>
-                            {/* Right Arrow */}
+                            {/* Next Button */}
                             <button 
                               type="button"
-                              onClick={() => setCurrentImageIndex((prev) => (prev === generic.images.length - 1 ? 0 : prev + 1))}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setCurrentImageIndex((prev) => (prev === generic.images.length - 1 ? 0 : prev + 1));
+                              }}
                               style={{
-                                position: "absolute", top: "50%", right: "10px", transform: "translateY(-50%)",
-                                backgroundColor: "rgba(255,255,255,0.7)", border: "none", borderRadius: "50%",
-                                width: "32px", height: "32px", display: "flex", alignItems: "center", justifyContent: "center",
-                                cursor: "pointer", boxShadow: "0 2px 8px rgba(0,0,0,0.15)", transition: "all 0.2s",
-                                color: "#333", zIndex: 10
+                                position: "absolute",
+                                right: "10px",
+                                top: "50%",
+                                transform: "translateY(-50%)",
+                                background: "rgba(255, 255, 255, 0.7)",
+                                border: "none",
+                                borderRadius: "50%",
+                                width: "32px",
+                                height: "32px",
+                                cursor: "pointer",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                fontWeight: "bold",
+                                color: "var(--text-color)",
+                                transition: "background 0.2s",
+                                zIndex: 5
                               }}
                             >
-                              <ChevronRight size={18} />
+                              &#10095;
                             </button>
-                            {/* Dots */}
-                            <div style={{ position: "absolute", bottom: "12px", left: "50%", transform: "translateX(-50%)", display: "flex", gap: "6px", zIndex: 10 }}>
+                            {/* Slide indicators */}
+                            <div style={{
+                              position: "absolute",
+                              bottom: "10px",
+                              left: "50%",
+                              transform: "translateX(-50%)",
+                              display: "flex",
+                              gap: "6px",
+                              zIndex: 5
+                            }}>
                               {generic.images.map((_, idx) => (
-                                <button
-                                  key={idx}
-                                  type="button"
-                                  onClick={() => setCurrentImageIndex(idx)}
+                                <div 
+                                  key={idx} 
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setCurrentImageIndex(idx);
+                                  }}
                                   style={{
-                                    width: "8px", height: "8px", borderRadius: "50%", border: "none",
-                                    backgroundColor: idx === currentImageIndex ? "var(--accent-color)" : "rgba(255,255,255,0.5)",
-                                    cursor: "pointer", transition: "background-color 0.2s"
+                                    width: "8px",
+                                    height: "8px",
+                                    borderRadius: "50%",
+                                    background: idx === currentImageIndex ? "var(--accent-color)" : "rgba(255, 255, 255, 0.5)",
+                                    cursor: "pointer"
                                   }}
                                 />
                               ))}
@@ -941,9 +983,6 @@ function Dashboard() {
                               <p style={{ fontWeight: "600", margin: "4px 0 0 0" }}>{confidential?.emergencyBypass || "Pantry closet (Code: 4892#)"}</p>
                             </div>
                           </div>
-                          <button className="btn-primary" style={{ backgroundColor: "var(--destructive)", borderColor: "var(--destructive)" }} onClick={() => alert("Downloading secure plans...")}>
-                            <Download size={14} /> Download Secure CAD blueprints
-                          </button>
                         </div>
                         {((confidential?.images && confidential.images.length > 0) || confidential?.image) && (
                           <div style={{ borderRadius: "8px", overflow: "hidden", height: "100%", minHeight: "180px" }}>

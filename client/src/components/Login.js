@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { registerUser, loginUser, getVendorCategories, getRoles, forgotPassword } from "../services/api";
 
 function Login() {
-  const [isLogin, setIsLogin] = useState(true);
+  const location = useLocation();
+  const [isLogin, setIsLogin] = useState(location.state?.isLogin !== false);
   const [formData, setFormData] = useState({ 
     name: "", 
     phone: "", 
