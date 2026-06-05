@@ -411,37 +411,10 @@ function Dashboard() {
         {activeTab === "welcome" && (
           <div style={{ display: "flex", flexDirection: "column", gap: "40px", animation: "modalEnter 0.3s ease" }}>
             
-            {/* General Info (Plot events, main themes) */}
-            <div className="card" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "32px", background: "linear-gradient(135deg, #fdfbf7 0%, #f7f1e5 100%)", borderLeft: "6px solid var(--accent-color)", padding: "32px" }}>
-              <div style={{ display: "flex", flexDirection: "column", gap: "12px", justifyContent: "center" }}>
-                <span className="badge" style={{ alignSelf: "flex-start", backgroundColor: "rgba(211, 107, 57, 0.1)", color: "var(--accent-color)" }}>General Concierge</span>
-                <h1 className="font-serif" style={{ fontSize: "2.4rem", marginBottom: "4px", color: "var(--text-color)" }}>Welcome, {userName}!</h1>
-                <p style={{ color: "var(--text-secondary)", fontSize: "1.1rem", lineHeight: "1.6" }}>
-                  {generic?.welcomeMessage || "A sanctuary of light, warmth, and quiet elegance."}
-                </p>
-                
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: "14px", marginTop: "16px" }}>
-                  <div style={{ padding: "12px 16px", border: "1px solid var(--card-border)", borderRadius: "8px", backgroundColor: "#ffffff" }}>
-                    <span style={{ fontSize: "0.75rem", textTransform: "uppercase", fontWeight: "700", color: "var(--text-secondary)" }}>Main Entrance</span>
-                    <p style={{ fontSize: "1rem", fontWeight: "600", margin: "4px 0 0 0" }}>{generic?.mainEntrance || "South Entrance"}</p>
-                  </div>
-                  <div style={{ padding: "12px 16px", border: "1px solid var(--card-border)", borderRadius: "8px", backgroundColor: "#ffffff" }}>
-                    <span style={{ fontSize: "0.75rem", textTransform: "uppercase", fontWeight: "700", color: "var(--text-secondary)" }}>Living Room Theme</span>
-                    <p style={{ fontSize: "1rem", fontWeight: "600", margin: "4px 0 0 0" }}>{generic?.livingRoomTheme || "Mediterranean Warm"}</p>
-                  </div>
-                  <div style={{ padding: "12px 16px", border: "1px solid var(--card-border)", borderRadius: "8px", backgroundColor: "#ffffff" }}>
-                    <span style={{ fontSize: "0.75rem", textTransform: "uppercase", fontWeight: "700", color: "var(--text-secondary)" }}>Plot Size</span>
-                    <p style={{ fontSize: "1rem", fontWeight: "600", margin: "4px 0 0 0" }}>{generic?.plotSize || "8,000 sq ft"}</p>
-                  </div>
-                  <div style={{ padding: "12px 16px", border: "1px solid var(--card-border)", borderRadius: "8px", backgroundColor: "#ffffff" }}>
-                    <span style={{ fontSize: "0.75rem", textTransform: "uppercase", fontWeight: "700", color: "var(--text-secondary)" }}>Common Rooms</span>
-                    <p style={{ fontSize: "0.9rem", fontWeight: "600", margin: "4px 0 0 0" }}>{(generic?.commonRooms || []).join(", ")}</p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Slider Column */}
-              <div style={{ height: "350px", borderRadius: "16px", overflow: "hidden", position: "relative", border: "1px solid var(--card-border)", boxShadow: "0 8px 20px rgba(0,0,0,0.05)" }}>
+            {/* General Info (Plot events, main themes) - Expanded Background Image with Glassmorphism Info Overlay */}
+            <div className="dashboard-hero-banner">
+              {/* Full Background Image Slider */}
+              <div className="dashboard-hero-bg">
                 {generic?.images && generic.images.length > 0 ? (
                   <div style={{ width: "100%", height: "100%", position: "relative" }}>
                     <img 
@@ -449,31 +422,79 @@ function Dashboard() {
                       alt="General Villa View" 
                       style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} 
                     />
-                    {generic.images.length > 1 && (
-                      <>
-                        <button 
-                          onClick={() => setGenImgIndex(prev => (prev === 0 ? generic.images.length - 1 : prev - 1))}
-                          style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-50%)", background: "rgba(255,255,255,0.85)", border: "none", borderRadius: "50%", width: "36px", height: "36px", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 2px 6px rgba(0,0,0,0.1)" }}
-                        >
-                          <ChevronLeft size={20} />
-                        </button>
-                        <button 
-                          onClick={() => setGenImgIndex(prev => (prev === generic.images.length - 1 ? 0 : prev + 1))}
-                          style={{ position: "absolute", right: "12px", top: "50%", transform: "translateY(-50%)", background: "rgba(255,255,255,0.85)", border: "none", borderRadius: "50%", width: "36px", height: "36px", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 2px 6px rgba(0,0,0,0.1)" }}
-                        >
-                          <ChevronRight size={20} />
-                        </button>
-                        <div style={{ position: "absolute", bottom: "14px", left: "50%", transform: "translateX(-50%)", display: "flex", gap: "6px", backgroundColor: "rgba(0,0,0,0.3)", padding: "4px 8px", borderRadius: "10px" }}>
-                          {generic.images.map((_, idx) => (
-                            <span key={idx} style={{ width: "8px", height: "8px", borderRadius: "50%", background: idx === genImgIndex ? "#ffffff" : "rgba(255,255,255,0.5)" }} />
-                          ))}
-                        </div>
-                      </>
-                    )}
+                    <div className="dashboard-hero-overlay" />
                   </div>
                 ) : (
-                  <div style={{ display: "flex", height: "100%", alignItems: "center", justifyContent: "center", background: "#eae6df" }}>No image available</div>
+                  <div style={{ display: "flex", height: "100%", alignItems: "center", justifyContent: "center", background: "linear-gradient(135deg, #fdfbf7 0%, #f7f1e5 100%)" }}>
+                    No image available
+                  </div>
                 )}
+              </div>
+
+              {/* Slider Navigation Buttons - positioned on the outer container */}
+              {generic?.images && generic.images.length > 1 && (
+                <>
+                  <button 
+                    onClick={() => setGenImgIndex(prev => (prev === 0 ? generic.images.length - 1 : prev - 1))}
+                    className="dashboard-hero-btn left"
+                  >
+                    <ChevronLeft size={24} />
+                  </button>
+                  <button 
+                    onClick={() => setGenImgIndex(prev => (prev === generic.images.length - 1 ? 0 : prev + 1))}
+                    className="dashboard-hero-btn right"
+                  >
+                    <ChevronRight size={24} />
+                  </button>
+
+                  {/* Indicators / Dots */}
+                  <div className="dashboard-hero-dots">
+                    {generic.images.map((_, idx) => (
+                      <span 
+                        key={idx} 
+                        onClick={() => setGenImgIndex(idx)}
+                        className="dashboard-hero-dot"
+                        style={{
+                          background: idx === genImgIndex ? "#ffffff" : "rgba(255,255,255,0.4)"
+                        }} 
+                      />
+                    ))}
+                  </div>
+                </>
+              )}
+
+              {/* Glassmorphic Data Panel */}
+              <div className="dashboard-hero-glass-card">
+                <span className="badge dashboard-hero-badge">
+                  General Concierge
+                </span>
+                
+                <h1 className="dashboard-hero-title">
+                  Welcome, {userName}!
+                </h1>
+                
+                <p className="dashboard-hero-desc">
+                  {generic?.welcomeMessage || "A sanctuary of light, warmth, and quiet elegance."}
+                </p>
+                
+                <div className="dashboard-hero-grid">
+                  <div className="dashboard-hero-grid-item">
+                    <span className="dashboard-hero-grid-label">Main Entrance</span>
+                    <p className="dashboard-hero-grid-value">{generic?.mainEntrance || "South Entrance"}</p>
+                  </div>
+                  <div className="dashboard-hero-grid-item">
+                    <span className="dashboard-hero-grid-label">Living Room Theme</span>
+                    <p className="dashboard-hero-grid-value">{generic?.livingRoomTheme || "Mediterranean Warm"}</p>
+                  </div>
+                  <div className="dashboard-hero-grid-item">
+                    <span className="dashboard-hero-grid-label">Plot Size</span>
+                    <p className="dashboard-hero-grid-value">{generic?.plotSize || "8,000 sq ft"}</p>
+                  </div>
+                  <div className="dashboard-hero-grid-item">
+                    <span className="dashboard-hero-grid-label">Common Rooms</span>
+                    <p className="dashboard-hero-grid-value" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }} title={(generic?.commonRooms || []).join(", ")}>{(generic?.commonRooms || []).join(", ")}</p>
+                  </div>
+                </div>
               </div>
             </div>
 

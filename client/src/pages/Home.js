@@ -57,60 +57,10 @@ function Home() {
       <div className="content-wrapper" style={{ flex: 1, maxWidth: "1200px", margin: "0 auto", width: "100%" }}>
         
         {/* Two-Column Premium Hero Section */}
-        <div style={{ 
-          display: "grid", 
-          gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", 
-          gap: "40px", 
-          alignItems: "center", 
-          marginBottom: "60px",
-          backgroundColor: "rgba(255, 255, 255, 0.5)",
-          borderRadius: "24px",
-          padding: "30px",
-          backdropFilter: "blur(10px)",
-          border: "1px solid var(--card-border)"
-        }}>
-          {/* Left Column: Invitation Content */}
-          <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-            <div>
-              <span className="badge" style={{ backgroundColor: "rgba(180, 140, 100, 0.15)", color: "var(--accent-color)", padding: "6px 12px", borderRadius: "12px", fontSize: "0.85rem", fontWeight: "700" }}>
-                Exclusive Invitation
-              </span>
-              <h2 className="welcome-title-pre" style={{ marginTop: "16px", marginBottom: "4px" }}>You are warmly invited to</h2>
-              <h1 className="welcome-title" style={{ fontSize: "2.8rem", margin: "0 0 16px 0", color: "var(--primary-color)", lineHeight: "1.1" }}>
-                {generic?.villaName || "Serene Palms"}
-              </h1>
-              <p className="welcome-subtitle" style={{ fontSize: "1.1rem", lineHeight: "1.6", color: "var(--text-secondary)" }}>
-                {generic?.welcomeMessage || "A sanctuary of light, warmth, and quiet elegance."}
-              </p>
-            </div>
-
-            <div className="welcome-actions" style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
-              <button 
-                className="btn-primary" 
-                style={{ height: "48px", padding: "0 28px", fontSize: "1rem" }} 
-                onClick={() => navigate("/login", { state: { isLogin: true } })}
-              >
-                Sign In
-              </button>
-              <button 
-                className="btn-secondary" 
-                style={{ height: "48px", padding: "0 28px", fontSize: "1rem" }} 
-                onClick={() => navigate("/login", { state: { isLogin: false } })}
-              >
-                Register
-              </button>
-            </div>
-          </div>
-
-          {/* Right Column: Database Image Slideshow */}
-          <div style={{ 
-            height: "360px", 
-            borderRadius: "20px", 
-            overflow: "hidden", 
-            position: "relative", 
-            boxShadow: "0 12px 28px rgba(0,0,0,0.08)",
-            border: "1px solid var(--card-border)"
-          }}>
+        {/* Full-Bleed Expanded Background Hero Section with Glassmorphism Info Overlay */}
+        <div className="dashboard-hero-banner" style={{ marginBottom: "60px" }}>
+          {/* Full Background Image Slider */}
+          <div className="dashboard-hero-bg">
             {images.length > 0 ? (
               <div style={{ width: "100%", height: "100%", position: "relative" }}>
                 <img 
@@ -118,92 +68,7 @@ function Home() {
                   alt={`Villa View ${currentImageIndex + 1}`} 
                   style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} 
                 />
-                
-                {images.length > 1 && (
-                  <>
-                    <button 
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setCurrentImageIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1));
-                      }}
-                      style={{
-                        position: "absolute",
-                        left: "12px",
-                        top: "50%",
-                        transform: "translateY(-50%)",
-                        background: "rgba(255, 255, 255, 0.8)",
-                        border: "none",
-                        borderRadius: "50%",
-                        width: "36px",
-                        height: "36px",
-                        cursor: "pointer",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        color: "var(--text-color)",
-                        boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
-                        zIndex: 5
-                      }}
-                    >
-                      <ChevronLeft size={20} />
-                    </button>
-                    
-                    <button 
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setCurrentImageIndex((prev) => (prev === images.length - 1 ? 0 : prev + 1));
-                      }}
-                      style={{
-                        position: "absolute",
-                        right: "12px",
-                        top: "50%",
-                        transform: "translateY(-50%)",
-                        background: "rgba(255, 255, 255, 0.8)",
-                        border: "none",
-                        borderRadius: "50%",
-                        width: "36px",
-                        height: "36px",
-                        cursor: "pointer",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        color: "var(--text-color)",
-                        boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
-                        zIndex: 5
-                      }}
-                    >
-                      <ChevronRight size={20} />
-                    </button>
-
-                    {/* Indicators */}
-                    <div style={{
-                      position: "absolute",
-                      bottom: "16px",
-                      left: "50%",
-                      transform: "translateX(-50%)",
-                      display: "flex",
-                      gap: "8px",
-                      zIndex: 5
-                    }}>
-                      {images.map((_, idx) => (
-                        <div 
-                          key={idx} 
-                          onClick={() => setCurrentImageIndex(idx)}
-                          style={{
-                            width: "8px",
-                            height: "8px",
-                            borderRadius: "50%",
-                            background: idx === currentImageIndex ? "var(--accent-color)" : "rgba(255, 255, 255, 0.5)",
-                            cursor: "pointer",
-                            transition: "background 0.2s"
-                          }}
-                        />
-                      ))}
-                    </div>
-                  </>
-                )}
+                <div className="dashboard-hero-overlay" />
               </div>
             ) : (
               <div style={{ 
@@ -220,6 +85,88 @@ function Home() {
                 <p>Loading sanctuary views...</p>
               </div>
             )}
+          </div>
+
+          {/* Slider Navigation Buttons - positioned on the outer container */}
+          {images.length > 1 && (
+            <>
+              <button 
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setCurrentImageIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1));
+                }}
+                className="dashboard-hero-btn left"
+              >
+                <ChevronLeft size={24} />
+              </button>
+              <button 
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setCurrentImageIndex((prev) => (prev === images.length - 1 ? 0 : prev + 1));
+                }}
+                className="dashboard-hero-btn right"
+              >
+                <ChevronRight size={24} />
+              </button>
+
+              {/* Indicators */}
+              <div className="dashboard-hero-dots">
+                {images.map((_, idx) => (
+                  <span 
+                    key={idx} 
+                    onClick={() => setCurrentImageIndex(idx)}
+                    className="dashboard-hero-dot"
+                    style={{
+                      background: idx === currentImageIndex ? "#ffffff" : "rgba(255, 255, 255, 0.4)"
+                    }}
+                  />
+                ))}
+              </div>
+            </>
+          )}
+
+          {/* Glassmorphic Data Panel */}
+          <div className="dashboard-hero-glass-card">
+            <span className="badge dashboard-hero-badge">
+              Exclusive Invitation
+            </span>
+            
+            <h2 className="welcome-title-pre" style={{ marginTop: "16px", marginBottom: "4px", color: "rgba(255, 255, 255, 0.8)", letterSpacing: "0.15em" }}>
+              You are warmly invited to
+            </h2>
+            
+            <h1 className="dashboard-hero-title" style={{ fontSize: "2.8rem", margin: "0 0 16px 0" }}>
+              {generic?.villaName || "Serene Palms"}
+            </h1>
+            
+            <p className="dashboard-hero-desc" style={{ fontSize: "1.1rem" }}>
+              {generic?.welcomeMessage || "A sanctuary of light, warmth, and quiet elegance."}
+            </p>
+
+            <div className="welcome-actions" style={{ display: "flex", gap: "12px", flexWrap: "wrap", justifyContent: "flex-start", marginTop: "10px" }}>
+              <button 
+                className="btn-primary" 
+                style={{ height: "48px", padding: "0 28px", fontSize: "1rem" }} 
+                onClick={() => navigate("/login", { state: { isLogin: true } })}
+              >
+                Sign In
+              </button>
+              <button 
+                className="btn-secondary" 
+                style={{ height: "48px", padding: "0 28px", fontSize: "1rem", backgroundColor: "rgba(255,255,255,0.15)", border: "1px solid rgba(255,255,255,0.25)", color: "#ffffff" }} 
+                onClick={() => navigate("/login", { state: { isLogin: false } })}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor = "rgba(255,255,255,0.25)";
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = "rgba(255,255,255,0.15)";
+                }}
+              >
+                Register
+              </button>
+            </div>
           </div>
         </div>
 
